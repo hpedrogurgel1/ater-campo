@@ -37,6 +37,9 @@
   .item .seta{color:var(--cinza2)}
   .sub{color:var(--cinza);font-size:13px}
   .trilha{color:var(--cinza);font-size:13px;margin:-2px 0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trilha-linha{display:flex;align-items:center;gap:10px;margin:-4px 0 10px}
+  .trilha-linha .trilha{margin:0;flex:1;min-width:0}
+  .lnk{border:none;background:none;color:var(--verde);font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px;padding:6px 0;flex-shrink:0}
   label{display:block;font-size:13px;font-weight:500;color:var(--cinza);margin:14px 0 6px}
   input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid transparent;border-radius:12px;font-size:16px;background:var(--campo);color:var(--texto);font-family:inherit;outline:none;transition:border-color .15s,background .15s;-webkit-appearance:none;appearance:none}
   select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236c736e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
@@ -169,7 +172,9 @@ const horaBR = d => { d = new Date(d); return `${pad(d.getHours())}:${pad(d.getM
 const dataISO = d => { d = new Date(d); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const nomePasta = s => String(s||'sem_nome').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_').slice(0,60) || 'sem_nome';
 const iniciais = n => String(n||'?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toUpperCase()).join('');
-const PROGRAMAS = ['Da Terra à Mesa','PNCF','PAT','Outro'];
+// o app mostra "Projeto " + nome: este fica "Projeto Da Terra a Mesa - Terra Livre"
+const PROJETO_PADRAO = 'Da Terra a Mesa - Terra Livre';
+const PROGRAMAS = [PROJETO_PADRAO,'PNCF','PAT','Outro'];
 const coord = (v, n=6) => (v==null ? '—' : Number(v).toFixed(n));
 // graus, minutos e segundos: 5°47'24,0" S
 function gms(v, eixo){
@@ -343,7 +348,7 @@ async function telaLista(nivel = {}){
   const trilha = [entidade, temP && rotuloProjeto(nivel.programa), temM && (nivel.municipio||'Sem município'), temC && (nivel.comunidade||'Sem comunidade')].filter(Boolean);
   titulo(prof ? trilha[trilha.length-1] : entidade);
   tela.innerHTML = `
-    ${prof ? `<div class="trilha">${trilha.slice(0,-1).map(esc).join(' › ')}</div>` : ''}
+    ${prof ? `<div class="trilha-linha"><div class="trilha">${trilha.slice(0,-1).map(esc).join(' › ')}</div><button class="lnk" id="renomear">${ic('editar',14)} Renomear</button></div>` : ''}
     <div class="busca">${ic('busca',18)}<input id="busca" type="search" placeholder="Buscar nome ou comunidade" value="${esc(filtroTexto)}"></div>
     <div id="lista" class="lista"></div>
     <button class="fab" id="novo" aria-label="Novo beneficiário">${ic('mais',26)}</button>`;
@@ -382,12 +387,32 @@ async function telaLista(nivel = {}){
   desenhar();
   $('#busca').oninput = e => { filtroTexto = e.target.value; desenhar(); };
   $('#novo').onclick = () => ir(telaFormBenef, null, nivel);
+  // Renomear o projeto, o município ou a comunidade em que você está (vale para todos os beneficiários deste grupo)
+  if (prof) $('#renomear').onclick = async () => {
+    const campo = temC ? 'comunidade' : temM ? 'municipio' : 'programa';
+    const atual = nivel[campo];
+    const pergunta = {programa:'Nome do projeto (o app escreve "Projeto" antes):', municipio:'Nome do município:', comunidade:'Nome da comunidade:'}[campo];
+    let novo = prompt(`${pergunta}
+
+Muda em ${lista.length} beneficiário(s).`, atual);
+    if (novo == null) return;
+    novo = novo.trim().replace(/\s+/g, ' ');
+    if (campo === 'programa') novo = novo.replace(/^projeto\s+/i, '');
+    if (!novo && campo !== 'programa') return toast('O nome não pode ficar vazio.');
+    if (novo === atual) return;
+    const fim = carregando('Renomeando…');
+    for (const b of lista){ b[campo] = novo; await salvar('beneficiarios', b); }
+    const chaveUltimo = {programa:'ultimoPrograma', municipio:'ultimoMunicipio'}[campo];
+    if (chaveUltimo && (await getConfig(chaveUltimo)) === atual) await setConfig(chaveUltimo, novo);
+    fim(); toast(`Renomeado em ${lista.length} beneficiário(s).`);
+    pilha[pilha.length-1] = [telaLista, [{...nivel, [campo]: novo}]]; render();
+  };
 }
 
 /* ================== TELA: CADASTRO / EDIÇÃO ================== */
 async function telaFormBenef(id, nivel = {}){
   // um cadastro novo já vem com o projeto, o município e a comunidade da pasta em que você está
-  const b = id ? await pegar('beneficiarios', id) : {nome:'', municipio: 'municipio' in nivel ? nivel.municipio : await getConfig('ultimoMunicipio'), comunidade: nivel.comunidade||'', programa: 'programa' in nivel ? nivel.programa : await getConfig('ultimoPrograma','Da Terra à Mesa'), telefone:'', documento:'', obs:''};
+  const b = id ? await pegar('beneficiarios', id) : {nome:'', municipio: 'municipio' in nivel ? nivel.municipio : await getConfig('ultimoMunicipio'), comunidade: nivel.comunidade||'', programa: 'programa' in nivel ? nivel.programa : await getConfig('ultimoPrograma',PROJETO_PADRAO), telefone:'', documento:'', obs:''};
   const lista = await todos('beneficiarios');
   const muns = [...new Set(lista.map(x=>x.municipio).filter(Boolean))], coms = [...new Set(lista.map(x=>x.comunidade).filter(Boolean))];
   titulo(id ? 'Editar beneficiário' : 'Novo beneficiário');
@@ -444,8 +469,25 @@ async function telaBenef(id){
           <div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${dataBR(v.data)}${v.observacoes ? ' · '+esc(v.observacoes) : ''}</div>
         </div>
         <span class="tag">${ic('camera',13)} ${nF[v.id]||0}</span>
-      </div>`).join('') + '</div>' : '<div class="vazio">Nenhuma visita registrada.</div>'}`;
+      </div>`).join('') + '</div>' : '<div class="vazio">Nenhuma visita registrada.</div>'}
+    ${visitas.length ? `<button class="btn perigo" id="limparVisitas">${ic('lixo',18)} Excluir todas as visitas</button>
+    <div class="sub" style="text-align:center">Para excluir só uma visita, abra a visita e use "Excluir visita".</div>` : ''}`;
   $('#editar').onclick = () => ir(telaFormBenef, id);
+  // apaga as visitas e as fotos, mas mantém o cadastro do beneficiário
+  if (visitas.length) $('#limparVisitas').onclick = async () => {
+    const nv = visitas.length, nf = fotos.length;
+    if (!confirm(`Excluir ${nv} visita${nv>1?'s':''} e ${nf} foto${nf===1?'':'s'} de ${b.nome}?
+
+O cadastro do beneficiário continua.
+Isso não pode ser desfeito: se tiver dúvida, faça um backup antes.`)) return;
+    const fim = carregando('Excluindo…');
+    try {
+      for (const f of await porIndice('fotos','benefId',id)) await apagar('fotos', f.id);
+      for (const v of await porIndice('visitas','benefId',id)) await apagar('visitas', v.id);
+      fim(); toast('Visitas excluídas.');
+    } catch(e){ fim(); console.error(e); toast('Erro ao excluir.'); }
+    render();
+  };
   $('#exportar').onclick = () => exportarBenef([b], `${nomePasta(b.nome)}.zip`);
   $('#novaVisita').onclick = async () => {
     const v = {id:uid(), benefId:id, data:Date.now(), tipo:'Visita técnica', cultura:'', observacoes:'', recomendacoes:'', resultados:'', lat:null, lng:null, prec:null};
@@ -769,9 +811,9 @@ async function telaConfig(){
       <button class="btn sec" id="restaurar">${ic('restaurar')} Restaurar</button>
       <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v8</div>`;
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v9</div>`;
   $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
-  $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra à Mesa;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
+  $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra a Mesa - Terra Livre;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };
   $('#arquivoCsv').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -863,8 +905,20 @@ async function telaConfig(){
 }
 
 /* ================== INÍCIO ================== */
+// v9: o nome do projeto passou de "Da Terra à Mesa" para "Da Terra a Mesa - Terra Livre" (uma vez por aparelho)
+async function migrarNomeProjeto(){
+  if (await getConfig('migracaoProjeto1')) return;
+  const antigos = ['Da Terra à Mesa', 'Da Terra a Mesa'];
+  let n = 0;
+  for (const b of await todos('beneficiarios')) if (antigos.includes(b.programa)) { b.programa = PROJETO_PADRAO; await salvar('beneficiarios', b); n++; }
+  if (antigos.includes(await getConfig('ultimoPrograma'))) await setConfig('ultimoPrograma', PROJETO_PADRAO);
+  await setConfig('migracaoProjeto1', Date.now());
+  if (n) setTimeout(() => toast(`Nome do projeto atualizado em ${n} beneficiário(s).`, 4000), 800);
+}
+
 (async () => {
   await abrirDB();
+  await migrarNomeProjeto();
   if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
   raiz(telaLista);

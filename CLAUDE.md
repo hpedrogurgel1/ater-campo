@@ -1,6 +1,6 @@
 # ATERPH – instruções para o Claude Code
 
-App de celular (PWA) para **registro de visitas técnicas de ATER** da Cooperativa Terra Livre (projetos Da Terra à Mesa, PNCF, PAT). Dono: Pedro Henrique Gurgel, engenheiro agrônomo. **Responda sempre em português.**
+App de celular (PWA) para **registro de visitas técnicas de ATER** da Cooperativa Terra Livre (projetos Da Terra a Mesa - Terra Livre, PNCF, PAT). Dono: Pedro Henrique Gurgel, engenheiro agrônomo. **Responda sempre em português.**
 
 ## O que o app faz
 - Cadastro de beneficiários: nome, município, comunidade, projeto, telefone, documento e observações. Aceita importação por CSV.
