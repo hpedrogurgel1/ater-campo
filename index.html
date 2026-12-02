@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e7d32">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>ATER Campo – Terra Livre</title>
+<style>
+  :root{--verde:#2e7d32;--verde2:#1b5e20;--claro:#e8f5e9;--fundo:#f4f7f2;--texto:#1f2a1f;--cinza:#6b776b;--borda:#d5ddd3;--perigo:#c62828}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);font-size:16px;padding-bottom:76px}
+  header{position:sticky;top:0;z-index:5;background:var(--verde);color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+  header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header button{background:none;border:none;color:#fff;font-size:22px;padding:0 6px}
+  main{padding:14px;max-width:720px;margin:0 auto}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--borda);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav button{flex:1;border:none;background:none;padding:10px 0 12px;font-size:12px;color:var(--cinza);display:flex;flex-direction:column;align-items:center;gap:2px}
+  nav button span{font-size:22px}
+  nav button.ativo{color:var(--verde);font-weight:600}
+  .card{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:14px;margin-bottom:12px}
+  .item{display:flex;align-items:center;gap:12px;cursor:pointer}
+  .item .av{width:42px;height:42px;border-radius:50%;background:var(--claro);color:var(--verde2);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+  .item .t{font-weight:600}
+  .sub{color:var(--cinza);font-size:13px}
+  label{display:block;font-size:13px;color:var(--cinza);margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--borda);border-radius:10px;font-size:16px;background:#fff;color:var(--texto);font-family:inherit}
+  textarea{min-height:80px;resize:vertical}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:600;background:var(--verde);color:#fff;width:100%;margin-top:10px}
+  .btn.sec{background:var(--claro);color:var(--verde2)}
+  .btn.perigo{background:#fdecea;color:var(--perigo)}
+  .btn:disabled{opacity:.5}
+  .linha{display:flex;gap:8px}.linha>*{flex:1}
+  .busca{margin-bottom:12px}
+  .gps{font-size:13px;padding:8px 10px;border-radius:8px;background:#fff8e1;color:#7a5b00;margin-bottom:10px}
+  .gps.ok{background:var(--claro);color:var(--verde2)}
+  .gps.erro{background:#fdecea;color:var(--perigo)}
+  .fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  .fotos .f{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#ddd}
+  .fotos img{width:100%;height:100%;object-fit:cover;display:block}
+  .fotos .x{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;width:26px;height:26px;font-size:14px}
+  .vazio{text-align:center;color:var(--cinza);padding:30px 10px}
+  .tag{display:inline-block;background:var(--claro);color:var(--verde2);font-size:12px;padding:2px 8px;border-radius:20px;margin-right:4px}
+  .fab{position:fixed;right:18px;bottom:88px;width:56px;height:56px;border-radius:50%;background:var(--verde);color:#fff;border:none;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:6}
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#263226;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90%;text-align:center}
+  .sec-t{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--cinza);margin:18px 0 8px}
+  .foto-grande{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:30;display:flex;align-items:center;justify-content:center}
+  .foto-grande img{max-width:100%;max-height:100%}
+  .carregando{position:fixed;inset:0;background:rgba(255,255,255,.7);z-index:40;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--verde2)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <button id="voltar" class="hidden" aria-label="Voltar">←</button>
+  <h1 id="titulo">ATER Campo</h1>
+</header>
+<main id="tela"></main>
+<nav>
+  <button data-aba="beneficiarios" class="ativo"><span>👥</span>Beneficiários</button>
+  <button data-aba="exportar"><span>📦</span>Exportar</button>
+  <button data-aba="config"><span>⚙️</span>Configurações</button>
+</nav>
+<input type="file" id="camera" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="galeria" accept="image/*" multiple class="hidden">
+<input type="file" id="arquivoCsv" accept=".csv,text/csv,text/plain" class="hidden">
+<input type="file" id="arquivoBackup" accept=".zip,application/zip" class="hidden">
+<script src="jszip.min.js"></script>
+<script>
+"use strict";
+/* ================== BANCO DE DADOS (IndexedDB, fica no celular) ================== */
+const DB_NOME = 'ater-campo', DB_VER = 1;
+let db;
+function abrirDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NOME, DB_VER);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('beneficiarios', {keyPath:'id'});
+      const v = d.createObjectStore('visitas', {keyPath:'id'}); v.createIndex('benefId','benefId');
+      const f = d.createObjectStore('fotos', {keyPath:'id'}); f.createIndex('visitaId','visitaId'); f.createIndex('benefId','benefId');
+      d.createObjectStore('config', {keyPath:'chave'});
+    };
+    r.onsuccess = () => { db = r.result; res(db); };
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(store, modo, fn){
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, modo); const s = t.objectStore(store);
+    const out = fn(s); t.oncomplete = () => res(out instanceof IDBRequest ? out.result : out); t.onerror = () => rej(t.error);
+  });
+}
+const salvar = (store, obj) => tx(store, 'readwrite', s => s.put(obj));
+const apagar = (store, id) => tx(store, 'readwrite', s => s.delete(id));
+const pegar = (store, id) => tx(store, 'readonly', s => s.get(id));
+const todos = store => tx(store, 'readonly', s => s.getAll());
+const porIndice = (store, idx, val) => tx(store, 'readonly', s => s.index(idx).getAll(val));
+async function getConfig(chave, padrao=''){ const c = await pegar('config', chave); return c ? c.valor : padrao; }
+const setConfig = (chave, valor) => salvar('config', {chave, valor});
+
+/* ================== UTILITÁRIOS ================== */
+const $ = s => document.querySelector(s);
+const tela = $('#tela');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const dataBR = d => { d = new Date(d); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; };
+const horaBR = d => { d = new Date(d); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const dataISO = d => { d = new Date(d); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const nomePasta = s => String(s||'sem_nome').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_').slice(0,60) || 'sem_nome';
+const iniciais = n => String(n||'?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toUpperCase()).join('');
+const PROGRAMAS = ['Da Terra à Mesa','PNCF','PAT','Outro'];
+const coord = (v, n=6) => (v==null ? '—' : Number(v).toFixed(n));
+// graus, minutos e segundos: 5°47'24,0" S
+function gms(v, eixo){
+  if (v==null) return '—';
+  const h = eixo==='lat' ? (v<0?'S':'N') : (v<0?'O':'L');
+  let a = Math.abs(v), g = Math.floor(a), m = Math.floor((a-g)*60), s = ((a-g)*60-m)*60;
+  if (Number(s.toFixed(1))>=60){ s=0; m++; } if (m>=60){ m=0; g++; }
+  return `${g}°${pad(m)}'${s.toFixed(1).padStart(4,'0').replace('.',',')}" ${h}`;
+}
+const gmsPar = (lat,lng) => `${gms(lat,'lat')}  ${gms(lng,'lng')}`;
+function toast(msg, ms=2600){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), ms); }
+function carregando(msg){ const c=document.createElement('div'); c.className='carregando'; c.textContent=msg||'Processando…'; document.body.appendChild(c); return ()=>c.remove(); }
+const blobToDataURL = b => new Promise(r => { const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b); });
+
+/* ================== GPS ================== */
+let gpsAtual = null, gpsWatch = null, gpsErro = null;
+function iniciarGPS(){
+  if (!('geolocation' in navigator)) { gpsErro = 'Este aparelho não tem GPS disponível no navegador.'; atualizarGPS(); return; }
+  if (gpsWatch !== null) return;
+  gpsWatch = navigator.geolocation.watchPosition(p => {
+    gpsAtual = {lat:p.coords.latitude, lng:p.coords.longitude, prec:Math.round(p.coords.accuracy), alt:p.coords.altitude, t:Date.now()};
+    gpsErro = null; atualizarGPS();
+  }, e => { gpsErro = e.code===1 ? 'Permissão de localização negada. Libere nas configurações do navegador.' : 'Procurando sinal de GPS…'; atualizarGPS(); },
+  {enableHighAccuracy:true, maximumAge:5000, timeout:30000});
+}
+function pararGPS(){ if (gpsWatch!==null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch=null; } }
+function atualizarGPS(){
+  const el = $('#gpsStatus'); if (!el) return;
+  if (gpsAtual && Date.now()-gpsAtual.t < 60000){
+    el.className = 'gps ok';
+    el.textContent = `📍 GPS ok — ${gmsPar(gpsAtual.lat, gpsAtual.lng)} (±${gpsAtual.prec} m)`;
+  } else if (gpsErro && gpsErro.startsWith('Permissão')){ el.className='gps erro'; el.textContent='⚠️ '+gpsErro; }
+  else { el.className='gps'; el.textContent='⏳ Procurando sinal de GPS… (fique em local aberto)'; }
+}
+
+/* ================== CARIMBO NA FOTO ================== */
+async function carimbarFoto(arquivo, benef, gps){
+  const url = URL.createObjectURL(arquivo);
+  const img = await new Promise((res, rej) => { const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+  const MAX = 2048; let w = img.naturalWidth, h = img.naturalHeight;
+  const esc_ = Math.min(1, MAX/Math.max(w,h)); w = Math.round(w*esc_); h = Math.round(h*esc_);
+  const tecnico = await getConfig('tecnico'), entidade = await getConfig('entidade','Cooperativa Terra Livre');
+  const agora = new Date();
+  const linhas = [
+    `Beneficiário: ${benef.nome}`,
+    `Comunidade: ${benef.comunidade || '—'} | Município: ${benef.municipio || '—'}`,
+    gps ? `Lat: ${gms(gps.lat,'lat')}  Long: ${gms(gps.lng,'lng')}  (±${gps.prec} m)` : 'Sem coordenadas GPS',
+    (benef.programa || entidade) ? [benef.programa ? 'Projeto '+benef.programa : '', entidade].filter(Boolean).join(' – ') : null,
+    `${dataBR(agora)} ${horaBR(agora)}${tecnico ? ' | Técnico: '+tecnico : ''}`
+  ].filter(Boolean);
+  const fs = Math.max(16, Math.round(w/42)), lh = Math.round(fs*1.35), padd = Math.round(fs*0.7);
+  const faixa = linhas.length*lh + padd*2;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0, w, h);
+  // texto branco com contorno escuro, sem faixa de fundo (legível em qualquer foto)
+  g.font = `700 ${fs}px system-ui, sans-serif`; g.textBaseline = 'top'; g.lineJoin = 'round';
+  g.lineWidth = Math.max(3, fs/5); g.strokeStyle = 'rgba(0,0,0,0.85)'; g.fillStyle = '#fff';
+  g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = fs/4;
+  linhas.forEach((l,i) => { const y = h-faixa+padd+i*lh; g.strokeText(l, padd, y, w-padd*2); });
+  g.shadowBlur = 0;
+  linhas.forEach((l,i) => { const y = h-faixa+padd+i*lh; g.fillText(l, padd, y, w-padd*2); });
+  URL.revokeObjectURL(url);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  // miniatura para a tela
+  const tw = 360, th = Math.round(h*tw/w), ct = document.createElement('canvas'); ct.width=tw; ct.height=th;
+  ct.getContext('2d').drawImage(c, 0, 0, tw, th);
+  const mini = await new Promise(r => ct.toBlob(r, 'image/jpeg', 0.7));
+  return {blob, mini, data: agora.getTime()};
+}
+
+/* ================== NAVEGAÇÃO ================== */
+let pilha = [];
+function ir(fn, ...args){ pilha.push([fn,args]); render(); }
+function voltar(){ if (pilha.length>1){ pilha.pop(); render(); } }
+function raiz(fn){ pilha = [[fn,[]]]; render(); }
+async function render(){
+  const [fn,args] = pilha[pilha.length-1];
+  if (fn !== telaVisita) pararGPS();
+  $('#voltar').classList.toggle('hidden', pilha.length<=1);
+  window.scrollTo(0,0);
+  await fn(...args);
+}
+$('#voltar').onclick = voltar;
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('ativo')); b.classList.add('ativo');
+  raiz({beneficiarios:telaLista, exportar:telaExportar, config:telaConfig}[b.dataset.aba]);
+});
+function titulo(t){ $('#titulo').textContent = t; }
+
+/* ================== TELA: LISTA DE BENEFICIÁRIOS ================== */
+let filtroTexto = '', filtroMun = '';
+async function telaLista(){
+  titulo('Beneficiários');
+  const lista = (await todos('beneficiarios')).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const visitas = await todos('visitas');
+  const nVis = {}; visitas.forEach(v => nVis[v.benefId] = (nVis[v.benefId]||0)+1);
+  const municipios = [...new Set(lista.map(b=>b.municipio).filter(Boolean))].sort();
+  tela.innerHTML = `
+    <div class="busca linha">
+      <input id="busca" placeholder="🔎 Buscar nome ou comunidade" value="${esc(filtroTexto)}">
+      ${municipios.length>1 ? `<select id="fMun" style="max-width:40%"><option value="">Todos</option>${municipios.map(m=>`<option ${m===filtroMun?'selected':''}>${esc(m)}</option>`).join('')}</select>`:''}
+    </div>
+    <div id="lista"></div>
+    <button class="fab" id="novo" aria-label="Novo beneficiário">+</button>`;
+  const desenhar = () => {
+    const q = filtroTexto.toLowerCase();
+    const f = lista.filter(b => (!filtroMun || b.municipio===filtroMun) && (!q || [b.nome,b.comunidade,b.municipio,b.programa].join(' ').toLowerCase().includes(q)));
+    $('#lista').innerHTML = f.length ? f.map(b => `
+      <div class="card item" data-id="${b.id}">
+        <div class="av">${esc(iniciais(b.nome))}</div>
+        <div style="flex:1;min-width:0">
+          <div class="t">${esc(b.nome)}</div>
+          <div class="sub">${esc(b.comunidade||'—')} · ${esc(b.municipio||'—')}${b.programa?` · <b>${esc(b.programa)}</b>`:''}</div>
+        </div>
+        <span class="tag">${nVis[b.id]||0} visita${(nVis[b.id]||0)===1?'':'s'}</span>
+      </div>`).join('')
+      : `<div class="vazio">${lista.length ? 'Nenhum resultado.' : 'Nenhum beneficiário cadastrado ainda.<br><br>Toque no <b>+</b> para cadastrar, ou importe uma planilha CSV em <b>Configurações</b>.'}</div>`;
+    document.querySelectorAll('#lista .item').forEach(el => el.onclick = () => ir(telaBenef, el.dataset.id));
+  };
+  desenhar();
+  $('#busca').oninput = e => { filtroTexto = e.target.value; desenhar(); };
+  if ($('#fMun')) $('#fMun').onchange = e => { filtroMun = e.target.value; desenhar(); };
+  $('#novo').onclick = () => ir(telaFormBenef, null);
+}
+
+/* ================== TELA: CADASTRO / EDIÇÃO ================== */
+async function telaFormBenef(id){
+  const b = id ? await pegar('beneficiarios', id) : {nome:'',municipio:await getConfig('ultimoMunicipio'),comunidade:'',programa:await getConfig('ultimoPrograma','Da Terra à Mesa'),telefone:'',documento:'',obs:''};
+  const lista = await todos('beneficiarios');
+  const muns = [...new Set(lista.map(x=>x.municipio).filter(Boolean))], coms = [...new Set(lista.map(x=>x.comunidade).filter(Boolean))];
+  titulo(id ? 'Editar beneficiário' : 'Novo beneficiário');
+  tela.innerHTML = `
+    <div class="card">
+      <label>Nome completo *</label><input id="nome" value="${esc(b.nome)}" autocomplete="off">
+      <label>Município *</label><input id="municipio" list="lMun" value="${esc(b.municipio)}">
+      <label>Comunidade / Assentamento *</label><input id="comunidade" list="lCom" value="${esc(b.comunidade)}">
+      <label>Projeto</label><select id="programa">${[...new Set([...PROGRAMAS, b.programa].filter(Boolean))].map(p=>`<option ${p===(b.programa||'')?'selected':''}>${esc(p)}</option>`).join('')}</select>
+      <label>Telefone</label><input id="telefone" type="tel" value="${esc(b.telefone)}">
+      <label>CPF / NIS / código (opcional)</label><input id="documento" value="${esc(b.documento)}">
+      <label>Observações gerais</label><textarea id="obs">${esc(b.obs)}</textarea>
+      <datalist id="lMun">${muns.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+      <datalist id="lCom">${coms.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+      <button class="btn" id="salvar">Salvar</button>
+      ${id ? '<button class="btn perigo" id="excluir">Excluir beneficiário e todas as visitas</button>' : ''}
+    </div>`;
+  $('#salvar').onclick = async () => {
+    const dados = {...b, id: b.id || uid(), criadoEm: b.criadoEm || Date.now()};
+    ['nome','municipio','comunidade','programa','telefone','documento','obs'].forEach(k => dados[k] = $('#'+k).value.trim());
+    if (!dados.nome || !dados.municipio || !dados.comunidade) return toast('Preencha nome, município e comunidade.');
+    await salvar('beneficiarios', dados); await setConfig('ultimoMunicipio', dados.municipio); await setConfig('ultimoPrograma', dados.programa);
+    toast('Salvo!'); pilha.pop(); if (!id) { pilha.push([telaBenef,[dados.id]]); } render();
+  };
+  if (id) $('#excluir').onclick = async () => {
+    if (!confirm(`Excluir ${b.nome} e TODAS as visitas e fotos? Isso não pode ser desfeito.`)) return;
+    for (const f of await porIndice('fotos','benefId',id)) await apagar('fotos', f.id);
+    for (const v of await porIndice('visitas','benefId',id)) await apagar('visitas', v.id);
+    await apagar('beneficiarios', id); toast('Excluído.'); raiz(telaLista);
+  };
+}
+
+/* ================== TELA: PASTA DO BENEFICIÁRIO ================== */
+async function telaBenef(id){
+  const b = await pegar('beneficiarios', id); if (!b) return raiz(telaLista);
+  const visitas = (await porIndice('visitas','benefId',id)).sort((a,b)=>b.data-a.data);
+  const fotos = await porIndice('fotos','benefId',id);
+  const nF = {}; fotos.forEach(f => nF[f.visitaId] = (nF[f.visitaId]||0)+1);
+  titulo('📁 ' + b.nome);
+  tela.innerHTML = `
+    <div class="card">
+      <div class="t" style="font-size:18px;font-weight:700">${esc(b.nome)}</div>
+      <div class="sub">${esc(b.comunidade)} · ${esc(b.municipio)}${b.telefone?' · 📞 '+esc(b.telefone):''}</div>
+      ${b.programa?`<div style="margin-top:6px"><span class="tag">Projeto ${esc(b.programa)}</span></div>`:''}
+      ${b.obs ? `<div style="margin-top:8px;font-size:14px">${esc(b.obs)}</div>`:''}
+      <div class="linha"><button class="btn sec" id="editar">✏️ Editar</button><button class="btn sec" id="exportar">📦 Exportar pasta</button></div>
+      <button class="btn" id="novaVisita">📷 Nova visita técnica</button>
+    </div>
+    <div class="sec-t">Visitas (${visitas.length})</div>
+    ${visitas.length ? visitas.map(v => `
+      <div class="card item" data-id="${v.id}">
+        <div class="av">📋</div>
+        <div style="flex:1;min-width:0">
+          <div class="t">${dataBR(v.data)} — ${esc(v.tipo||'Visita técnica')}</div>
+          <div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.observacoes||'Sem observações')}</div>
+        </div>
+        <span class="tag">📷 ${nF[v.id]||0}</span>
+      </div>`).join('') : '<div class="vazio">Nenhuma visita registrada.</div>'}`;
+  $('#editar').onclick = () => ir(telaFormBenef, id);
+  $('#exportar').onclick = () => exportarBenef([b], `${nomePasta(b.nome)}.zip`);
+  $('#novaVisita').onclick = async () => {
+    const v = {id:uid(), benefId:id, data:Date.now(), tipo:'Visita técnica', cultura:'', observacoes:'', recomendacoes:'', resultados:'', lat:null, lng:null, prec:null};
+    await salvar('visitas', v); ir(telaVisita, v.id);
+  };
+  document.querySelectorAll('.item[data-id]').forEach(el => el.onclick = () => ir(telaVisita, el.dataset.id));
+}
+
+/* ================== TELA: VISITA (fotos + anotações) ================== */
+async function telaVisita(id){
+  const v = await pegar('visitas', id); if (!v) return voltar();
+  const b = await pegar('beneficiarios', v.benefId);
+  titulo(`Visita ${dataBR(v.data)}`);
+  iniciarGPS();
+  tela.innerHTML = `
+    <div class="card">
+      <div class="t" style="font-weight:700">${esc(b.nome)}</div>
+      <div class="sub">${esc(b.comunidade)} · ${esc(b.municipio)}</div>
+    </div>
+    <div id="gpsStatus" class="gps"></div>
+    <div class="card">
+      <div class="linha">
+        <button class="btn" id="tirar">📷 Tirar foto</button>
+        <button class="btn sec" id="daGaleria">🖼️ Da galeria</button>
+      </div>
+      <div class="fotos" id="fotos"></div>
+    </div>
+    <div class="card">
+      <div class="linha">
+        <div><label>Data</label><input type="date" id="data" value="${dataISO(v.data)}"></div>
+        <div><label>Tipo</label><select id="tipo">${['Visita técnica','Diagnóstico inicial','Acompanhamento','Orientação técnica','Entrega de insumos','Vistoria / fiscalização','Capacitação','Outro'].map(t=>`<option ${t===v.tipo?'selected':''}>${t}</option>`).join('')}</select></div>
+      </div>
+      <label>Atividade / cultura / criação</label><input id="cultura" value="${esc(v.cultura)}" placeholder="Ex.: caprinocultura, milho, horta">
+      <label>Observações da visita</label><textarea id="observacoes" placeholder="O que foi encontrado na propriedade">${esc(v.observacoes)}</textarea>
+      <label>Recomendações técnicas</label><textarea id="recomendacoes">${esc(v.recomendacoes)}</textarea>
+      <label>Resultados / encaminhamentos</label><textarea id="resultados">${esc(v.resultados)}</textarea>
+      <button class="btn" id="salvarVisita">💾 Salvar visita</button>
+      <button class="btn perigo" id="excluirVisita">Excluir visita</button>
+    </div>`;
+  atualizarGPS();
+  const campos = ['tipo','cultura','observacoes','recomendacoes','resultados','data'];
+  const coletar = async () => {
+    const atual = await pegar('visitas', id);
+    campos.forEach(k => atual[k] = $('#'+k).value);
+    const d = $('#data').value; if (d) { const [y,m,dd] = d.split('-').map(Number); const o = new Date(atual.data); o.setFullYear(y,m-1,dd); atual.data = o.getTime(); }
+    return atual;
+  };
+  let timer; campos.forEach(k => $('#'+k).addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(async()=>salvar('visitas', await coletar()), 800); }));
+  const desenharFotos = async () => {
+    const fs = (await porIndice('fotos','visitaId',id)).sort((a,b)=>a.data-b.data);
+    const urls = fs.map(f => URL.createObjectURL(f.mini || f.blob));
+    $('#fotos').innerHTML = fs.length ? fs.map((f,i)=>`<div class="f"><img src="${urls[i]}" data-id="${f.id}"><button class="x" data-id="${f.id}">✕</button></div>`).join('') : '<div class="sub" style="grid-column:1/-1;padding:6px 0">Nenhuma foto ainda.</div>';
+    $('#fotos').querySelectorAll('img').forEach(img => img.onclick = async () => {
+      const f = await pegar('fotos', img.dataset.id); const d=document.createElement('div'); d.className='foto-grande';
+      const u = URL.createObjectURL(f.blob); d.innerHTML=`<img src="${u}">`; d.onclick=()=>{URL.revokeObjectURL(u); d.remove();}; document.body.appendChild(d);
+    });
+    $('#fotos').querySelectorAll('.x').forEach(x => x.onclick = async e => { e.stopPropagation(); if (confirm('Excluir esta foto?')) { await apagar('fotos', x.dataset.id); desenharFotos(); } });
+  };
+  desenharFotos();
+  const processar = async files => {
+    if (!files.length) return;
+    const gps = (gpsAtual && Date.now()-gpsAtual.t < 120000) ? {...gpsAtual} : null;
+    if (!gps && !confirm('Ainda sem sinal de GPS. Salvar a foto mesmo assim, sem coordenadas?')) return;
+    const fim = carregando('Salvando foto…');
+    try {
+      for (const file of files){
+        const r = await carimbarFoto(file, b, gps);
+        await salvar('fotos', {id:uid(), visitaId:id, benefId:v.benefId, blob:r.blob, mini:r.mini, data:r.data, lat:gps?.lat??null, lng:gps?.lng??null, prec:gps?.prec??null});
+      }
+      const atual = await coletar();
+      if (gps && atual.lat==null){ atual.lat=gps.lat; atual.lng=gps.lng; atual.prec=gps.prec; }
+      await salvar('visitas', atual);
+      toast(files.length>1 ? `${files.length} fotos salvas` : 'Foto salva ✔');
+    } catch(err){ console.error(err); toast('Erro ao salvar a foto.'); }
+    fim(); desenharFotos();
+  };
+  $('#tirar').onclick = () => { $('#camera').value=''; $('#camera').onchange = e => processar([...e.target.files]); $('#camera').click(); };
+  $('#daGaleria').onclick = () => { $('#galeria').value=''; $('#galeria').onchange = e => processar([...e.target.files]); $('#galeria').click(); };
+  $('#salvarVisita').onclick = async () => { clearTimeout(timer); await salvar('visitas', await coletar()); toast('Visita salva ✔'); voltar(); };
+  $('#excluirVisita').onclick = async () => {
+    if (!confirm('Excluir esta visita e as fotos dela?')) return;
+    for (const f of await porIndice('fotos','visitaId',id)) await apagar('fotos', f.id);
+    await apagar('visitas', id); toast('Visita excluída.'); voltar();
+  };
+}
+
+/* ================== EXPORTAÇÃO (pasta por beneficiário) ================== */
+function relatorioTxt(b, v, fotos, cfg){
+  return [
+    'RELATÓRIO DE VISITA TÉCNICA', cfg.entidade || '', '',
+    `Beneficiário: ${b.nome}`, `Projeto: ${b.programa||'—'}`, `Município: ${b.municipio}`, `Comunidade: ${b.comunidade}`,
+    b.telefone ? `Telefone: ${b.telefone}` : '', b.documento ? `Documento: ${b.documento}` : '', '',
+    `Data: ${dataBR(v.data)}`, `Tipo: ${v.tipo}`, `Atividade/cultura: ${v.cultura||'—'}`,
+    `Coordenadas: ${v.lat!=null ? `${gmsPar(v.lat, v.lng)} (±${v.prec} m)` : 'não registradas'}`,
+    `Técnico: ${cfg.tecnico||'—'}`, '',
+    'OBSERVAÇÕES', v.observacoes||'—', '', 'RECOMENDAÇÕES TÉCNICAS', v.recomendacoes||'—', '', 'RESULTADOS / ENCAMINHAMENTOS', v.resultados||'—', '',
+    `FOTOS (${fotos.length})`, ...fotos.map(f => `- ${f.arquivo}  |  ${dataBR(f.data)} ${horaBR(f.data)}  |  ${f.lat!=null ? `${gmsPar(f.lat, f.lng)} (±${f.prec} m)` : 'sem GPS'}`)
+  ].filter((l,i,a)=>!(l===''&&a[i-1]==='')).join('\r\n');
+}
+function fichaHtml(b, blocos, cfg){
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(b.nome)}</title>
+<style>body{font-family:Arial,sans-serif;max-width:900px;margin:20px auto;padding:0 16px;color:#222}h1{color:#2e7d32;margin-bottom:4px}h2{border-bottom:2px solid #2e7d32;padding-bottom:4px;margin-top:32px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.g img{width:100%;border-radius:6px}.s{color:#666}pre{white-space:pre-wrap;font-family:inherit;margin:4px 0 12px}b{color:#1b5e20}@media print{h2{page-break-before:always}}</style></head><body>
+<h1>${esc(b.nome)}</h1><div class="s">${b.programa?'Projeto '+esc(b.programa)+' · ':''}${esc(b.comunidade)} · ${esc(b.municipio)}${b.telefone?' · '+esc(b.telefone):''}${b.documento?' · '+esc(b.documento):''}</div>
+${b.obs?`<p>${esc(b.obs)}</p>`:''}<p class="s">${esc(cfg.entidade||'')} ${cfg.tecnico?'· Técnico: '+esc(cfg.tecnico):''} · Gerado em ${dataBR(Date.now())}</p>
+${blocos.map(({v,pasta,fotos})=>`<h2>${dataBR(v.data)} — ${esc(v.tipo)}</h2>
+<div class="s">Atividade: ${esc(v.cultura||'—')} · Coordenadas: ${v.lat!=null?`${esc(gmsPar(v.lat, v.lng))} (±${v.prec} m)`:'não registradas'}</div>
+<p><b>Observações</b></p><pre>${esc(v.observacoes||'—')}</pre><p><b>Recomendações técnicas</b></p><pre>${esc(v.recomendacoes||'—')}</pre><p><b>Resultados / encaminhamentos</b></p><pre>${esc(v.resultados||'—')}</pre>
+<div class="g">${fotos.map(f=>`<img src="${pasta}/${f.arquivo}" alt="">`).join('')}</div>`).join('')}
+</body></html>`;
+}
+function kml(pontos){
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Visitas ATER</name>
+${pontos.map(p=>`<Placemark><name>${esc(p.nome)}</name><description>${esc(p.desc)}</description><Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>`).join('\n')}
+</Document></kml>`;
+}
+async function montarZip(benefs, zip, prefixo=''){
+  const cfg = {tecnico: await getConfig('tecnico'), entidade: await getConfig('entidade','Cooperativa Terra Livre')};
+  const pontosGerais = [];
+  for (const b of benefs){
+    const raizB = prefixo + nomePasta(b.nome) + '/';
+    const visitas = (await porIndice('visitas','benefId',b.id)).sort((a,c)=>a.data-c.data);
+    const blocos = [], pontos = [], usadas = {};
+    for (const v of visitas){
+      let pasta = `${dataISO(v.data)}_${nomePasta(v.tipo)}`; usadas[pasta] = (usadas[pasta]||0)+1; if (usadas[pasta]>1) pasta += '_' + usadas[pasta];
+      const fotos = (await porIndice('fotos','visitaId',v.id)).sort((a,c)=>a.data-c.data);
+      fotos.forEach((f,i) => { f.arquivo = `foto_${pad(i+1)}_${dataISO(f.data)}_${pad(new Date(f.data).getHours())}${pad(new Date(f.data).getMinutes())}.jpg`; zip.file(raizB+pasta+'/'+f.arquivo, f.blob);
+        if (f.lat!=null) pontos.push({nome:`${b.nome} – ${f.arquivo}`, desc:`${b.comunidade}, ${b.municipio} · ${dataBR(f.data)} ${horaBR(f.data)} · ±${f.prec} m`, lat:f.lat, lng:f.lng}); });
+      zip.file(raizB+pasta+'/relatorio.txt', relatorioTxt(b, v, fotos, cfg));
+      blocos.push({v, pasta, fotos});
+    }
+    zip.file(raizB+'ficha.html', fichaHtml(b, blocos, cfg));
+    zip.file(raizB+'dados_beneficiario.txt', [`Nome: ${b.nome}`,`Projeto: ${b.programa||''}`,`Município: ${b.municipio}`,`Comunidade: ${b.comunidade}`,`Telefone: ${b.telefone||''}`,`Documento: ${b.documento||''}`,`Observações: ${b.obs||''}`,`Visitas: ${visitas.length}`].join('\r\n'));
+    if (pontos.length) zip.file(raizB+'pontos.kml', kml(pontos));
+    pontosGerais.push(...pontos);
+  }
+  return pontosGerais;
+}
+async function entregar(blob, nome){
+  const file = new File([blob], nome, {type: blob.type || 'application/zip'});
+  if (navigator.canShare && navigator.canShare({files:[file]})){
+    try { await navigator.share({files:[file], title:nome}); return; } catch(e){ if (e.name==='AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 5000);
+}
+async function exportarBenef(benefs, nome){
+  const fim = carregando('Montando pasta…');
+  try { const zip = new JSZip(); await montarZip(benefs, zip); const blob = await zip.generateAsync({type:'blob'}); fim(); await entregar(blob, nome); }
+  catch(e){ fim(); console.error(e); toast('Erro ao exportar.'); }
+}
+
+/* ================== TELA: EXPORTAR ================== */
+async function telaExportar(){
+  titulo('Exportar');
+  const benefs = (await todos('beneficiarios')).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const muns = [...new Set(benefs.map(b=>b.municipio).filter(Boolean))].sort();
+  const comunidades = [...new Set(benefs.map(b=>b.comunidade).filter(Boolean))].sort();
+  const progs = [...new Set(benefs.map(b=>b.programa).filter(Boolean))].sort();
+  tela.innerHTML = `
+    <div class="card">
+      <div class="t" style="font-weight:700">Pastas por beneficiário</div>
+      <div class="sub">Gera um arquivo .zip com uma pasta para cada beneficiário: fotos carimbadas, relatório de cada visita, ficha completa (abre no navegador e imprime em PDF) e pontos .kml para o Google Earth.</div>
+      <label>Filtrar</label>
+      <select id="fTipo"><option value="">Todos os beneficiários (${benefs.length})</option>
+        ${progs.map(p=>`<option value="p:${esc(p)}">Projeto: ${esc(p)}</option>`).join('')}
+        ${muns.map(m=>`<option value="m:${esc(m)}">Município: ${esc(m)}</option>`).join('')}
+        ${comunidades.map(c=>`<option value="c:${esc(c)}">Comunidade: ${esc(c)}</option>`).join('')}</select>
+      <button class="btn" id="expTudo">📦 Gerar pastas (.zip)</button>
+      <div class="sub" style="margin-top:8px">No celular, escolha <b>Google Drive</b> na tela de compartilhar e o arquivo aparece também no computador.</div>
+    </div>
+    <div class="card">
+      <div class="t" style="font-weight:700">Planilha geral de visitas</div>
+      <div class="sub">Uma linha por visita, para abrir no Excel / Google Planilhas.</div>
+      <button class="btn sec" id="expCsv">📊 Exportar planilha (.csv)</button>
+    </div>
+    <div class="card">
+      <div class="t" style="font-weight:700">Mapa de todas as visitas</div>
+      <button class="btn sec" id="expKml">🗺️ Exportar pontos (.kml)</button>
+    </div>`;
+  const filtrar = () => { const f = $('#fTipo').value; if (!f) return benefs; const [t,val] = [f[0], f.slice(2)]; return benefs.filter(b => t==='m' ? b.municipio===val : t==='p' ? b.programa===val : b.comunidade===val); };
+  $('#expTudo').onclick = () => { const l = filtrar(); if (!l.length) return toast('Nenhum beneficiário.'); const f=$('#fTipo').value; exportarBenef(l, `ATER_${f?nomePasta(f.slice(2)):'todos'}_${dataISO(Date.now())}.zip`); };
+  $('#expCsv').onclick = async () => {
+    const vis = await todos('visitas'), fotos = await todos('fotos'), mapa = Object.fromEntries(benefs.map(b=>[b.id,b]));
+    const nf = {}; fotos.forEach(f => nf[f.visitaId]=(nf[f.visitaId]||0)+1);
+    const c = s => `"${String(s??'').replace(/"/g,'""').replace(/\r?\n/g,' ')}"`;
+    const linhas = [['Data','Beneficiário','Projeto','Município','Comunidade','Tipo','Atividade','Latitude (GMS)','Longitude (GMS)','Latitude (decimal)','Longitude (decimal)','Precisão (m)','Nº fotos','Observações','Recomendações','Resultados'].map(c).join(';')];
+    vis.sort((a,b)=>a.data-b.data).forEach(v => { const b = mapa[v.benefId]||{}; linhas.push([dataBR(v.data),b.nome,b.programa,b.municipio,b.comunidade,v.tipo,v.cultura,v.lat!=null?gms(v.lat,'lat'):'',v.lng!=null?gms(v.lng,'lng'):'',v.lat!=null?coord(v.lat).replace('.',','):'',v.lng!=null?coord(v.lng).replace('.',','):'',v.prec??'',nf[v.id]||0,v.observacoes,v.recomendacoes,v.resultados].map(c).join(';')); });
+    entregar(new Blob(['\ufeff'+linhas.join('\r\n')], {type:'text/csv'}), `visitas_${dataISO(Date.now())}.csv`);
+  };
+  $('#expKml').onclick = async () => {
+    const fotos = await todos('fotos'), mapa = Object.fromEntries(benefs.map(b=>[b.id,b]));
+    const p = fotos.filter(f=>f.lat!=null).map(f => { const b=mapa[f.benefId]||{}; return {nome:b.nome, desc:`${b.comunidade}, ${b.municipio} · ${dataBR(f.data)} ${horaBR(f.data)}`, lat:f.lat, lng:f.lng}; });
+    if (!p.length) return toast('Nenhuma foto com GPS ainda.');
+    entregar(new Blob([kml(p)], {type:'application/vnd.google-earth.kml+xml'}), `pontos_visitas_${dataISO(Date.now())}.kml`);
+  };
+}
+
+/* ================== TELA: CONFIGURAÇÕES ================== */
+async function telaConfig(){
+  titulo('Configurações');
+  let uso = '';
+  if (navigator.storage?.estimate){ const e = await navigator.storage.estimate(); uso = `Espaço usado: ${(e.usage/1048576).toFixed(1)} MB`; }
+  const persist = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
+  tela.innerHTML = `
+    <div class="card">
+      <div class="t" style="font-weight:700">Dados que vão no carimbo das fotos</div>
+      <label>Nome do técnico</label><input id="tecnico" value="${esc(await getConfig('tecnico'))}">
+      <label>Entidade</label><input id="entidade" value="${esc(await getConfig('entidade','Cooperativa Terra Livre'))}" placeholder="Cooperativa Terra Livre">
+      <button class="btn" id="salvarCfg">Salvar</button>
+    </div>
+    <div class="card">
+      <div class="t" style="font-weight:700">Importar beneficiários (planilha)</div>
+      <div class="sub">Arquivo .csv com as colunas: <b>nome; municipio; comunidade; projeto; telefone; documento</b> (a 1ª linha é o cabeçalho). No Excel: Salvar como → CSV.</div>
+      <button class="btn sec" id="importar">📥 Importar CSV</button>
+      <button class="btn sec" id="modelo">📄 Baixar modelo de planilha</button>
+    </div>
+    <div class="card">
+      <div class="t" style="font-weight:700">Cópia de segurança</div>
+      <div class="sub">Os dados ficam guardados <b>neste celular</b>. Faça backup com frequência (ex.: toda semana) e guarde no Drive. O backup serve também para passar tudo para outro aparelho.</div>
+      <button class="btn" id="backup">💾 Fazer backup completo</button>
+      <button class="btn sec" id="restaurar">♻️ Restaurar backup</button>
+      <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido ✔' : ''}</div>
+    </div>
+    <div class="sub" style="text-align:center;margin:20px 0">ATER Campo · v5</div>`;
+  $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); toast('Salvo!'); };
+  $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra à Mesa;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
+  $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };
+  $('#arquivoCsv').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    let txt = await f.text(); txt = txt.replace(/^\ufeff/,'');
+    const linhas = txt.split(/\r?\n/).filter(l=>l.trim());
+    if (linhas.length<2) return toast('Planilha vazia.');
+    const sep = (linhas[0].match(/;/g)||[]).length >= (linhas[0].match(/,/g)||[]).length ? ';' : ',';
+    const parse = l => { const out=[]; let cur='', q=false; for (let i=0;i<l.length;i++){ const ch=l[i]; if (q){ if (ch==='"'&&l[i+1]==='"'){cur+='"';i++;} else if (ch==='"') q=false; else cur+=ch; } else if (ch==='"') q=true; else if (ch===sep){out.push(cur);cur='';} else cur+=ch; } out.push(cur); return out.map(s=>s.trim()); };
+    const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+    const cab = parse(linhas[0]).map(norm);
+    const col = nome => cab.findIndex(c => c.startsWith(nome));
+    const iN=col('nome'), iM=col('municip'), iC=col('comunid'), iT=col('telef'), iD=col('doc'), iP=Math.max(col('projet'),col('progr'));
+    if (iN<0) return toast('Não achei a coluna "nome" no cabeçalho.');
+    const existentes = new Set((await todos('beneficiarios')).map(b => norm(b.nome)+'|'+norm(b.comunidade||'')));
+    let n=0, rep=0;
+    for (const l of linhas.slice(1)){
+      const c = parse(l); const nome = c[iN]; if (!nome) continue;
+      const b = {id:uid(), nome, municipio:iM>=0?c[iM]||'':'', comunidade:iC>=0?c[iC]||'':'', programa:iP>=0?c[iP]||'':'', telefone:iT>=0?c[iT]||'':'', documento:iD>=0?c[iD]||'':'', obs:'', criadoEm:Date.now()};
+      const k = norm(b.nome)+'|'+norm(b.comunidade); if (existentes.has(k)) { rep++; continue; }
+      existentes.add(k); await salvar('beneficiarios', b); n++;
+    }
+    toast(`${n} beneficiário(s) importado(s)${rep?` · ${rep} já existiam`:''}.`, 4000);
+  };
+  $('#backup').onclick = async () => {
+    const fim = carregando('Gerando backup…');
+    try {
+      const zip = new JSZip(); const fotos = await todos('fotos');
+      const meta = { versao:1, criado:Date.now(), beneficiarios: await todos('beneficiarios'), visitas: await todos('visitas'),
+        config: await todos('config'), fotos: fotos.map(({blob,mini,...r})=>r) };
+      zip.file('backup.json', JSON.stringify(meta));
+      fotos.forEach(f => { zip.file(`fotos/${f.id}.jpg`, f.blob); if (f.mini) zip.file(`mini/${f.id}.jpg`, f.mini); });
+      const blob = await zip.generateAsync({type:'blob'}); fim();
+      await setConfig('ultimoBackup', Date.now());
+      await entregar(blob, `backup_ATER_${dataISO(Date.now())}.zip`);
+    } catch(e){ fim(); console.error(e); toast('Erro no backup.'); }
+  };
+  $('#restaurar').onclick = () => { $('#arquivoBackup').value=''; $('#arquivoBackup').click(); };
+  $('#arquivoBackup').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (!confirm('Restaurar este backup? Registros com o mesmo código serão substituídos; os demais dados do aparelho são mantidos.')) return;
+    const fim = carregando('Restaurando…');
+    try {
+      const zip = await JSZip.loadAsync(f); const meta = JSON.parse(await zip.file('backup.json').async('string'));
+      for (const b of meta.beneficiarios) await salvar('beneficiarios', b);
+      for (const v of meta.visitas) await salvar('visitas', v);
+      for (const c of meta.config||[]) if (c.chave!=='ultimoBackup') await salvar('config', c);
+      for (const r of meta.fotos){
+        const fb = zip.file(`fotos/${r.id}.jpg`); if (!fb) continue;
+        const blob = new Blob([await fb.async('arraybuffer')], {type:'image/jpeg'});
+        const mf = zip.file(`mini/${r.id}.jpg`); const mini = mf ? new Blob([await mf.async('arraybuffer')], {type:'image/jpeg'}) : null;
+        await salvar('fotos', {...r, blob, mini});
+      }
+      fim(); toast(`Restaurado: ${meta.beneficiarios.length} beneficiários, ${meta.visitas.length} visitas, ${meta.fotos.length} fotos.`, 4000);
+    } catch(err){ fim(); console.error(err); toast('Arquivo de backup inválido.'); }
+  };
+}
+
+/* ================== INÍCIO ================== */
+(async () => {
+  await abrirDB();
+  if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  raiz(telaLista);
+  const ult = await getConfig('ultimoBackup', 0), nV = (await todos('visitas')).length;
+  if (nV && Date.now() - ult > 7*86400000) setTimeout(()=>toast('💾 Lembrete: faça um backup (Configurações).', 4000), 1500);
+})();
+</script>
+</body>
+</html>
