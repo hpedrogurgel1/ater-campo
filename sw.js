@@ -1,5 +1,6 @@
-const CACHE = 'ater-campo-v5';
+const CACHE = 'ater-campo-v8';
 const FILES = ['./', './index.html', './manifest.json', './jszip.min.js', './icon-192.png', './icon-512.png'];
+const ESPERA_REDE = 3000; // com sinal fraco, depois de 3 s usa a cópia guardada
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -12,14 +13,20 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Rede primeiro (pega atualizações quando tem internet), cache quando está offline
+// Rede primeiro (pega atualizações quando tem internet), mas sem ficar preso em sinal fraco:
+// se a rede não responder em 3 s e houver cópia guardada, abre a cópia; a resposta da rede ainda atualiza o cache.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request).then(r => {
-      const copy = r.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy));
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const rede = fetch(e.request).then(r => {
+      if (r.ok) cache.put(e.request, r.clone()).catch(() => {});
       return r;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
-  );
+    });
+    const guardada = await cache.match(e.request, { ignoreSearch: true });
+    if (!guardada) return rede;
+    rede.catch(() => {});
+    const limite = new Promise(res => setTimeout(() => res(guardada), ESPERA_REDE));
+    return Promise.race([rede.catch(() => guardada), limite]);
+  })());
 });

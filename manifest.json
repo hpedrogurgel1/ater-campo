@@ -1,12 +1,12 @@
 {
-  "name": "ATER Campo – Registro de Visitas",
-  "short_name": "ATER Campo",
+  "name": "ATERPH – Visitas Técnicas de ATER",
+  "short_name": "ATERPH",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f4f7f2",
-  "theme_color": "#2e7d32",
+  "background_color": "#f6f6f3",
+  "theme_color": "#f6f6f3",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

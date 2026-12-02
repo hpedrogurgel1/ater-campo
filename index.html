@@ -3,70 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2e7d32">
+<meta name="theme-color" content="#f6f6f3">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>ATER Campo – Terra Livre</title>
+<title>ATERPH – Terra Livre</title>
 <style>
-  :root{--verde:#2e7d32;--verde2:#1b5e20;--claro:#e8f5e9;--fundo:#f4f7f2;--texto:#1f2a1f;--cinza:#6b776b;--borda:#d5ddd3;--perigo:#c62828}
+  :root{
+    --verde:#1f7a45;--verde2:#165c34;--claro:#e8f2eb;--fundo:#f6f6f3;--sup:#fff;--texto:#141a16;--cinza:#6c736e;--cinza2:#a3a9a5;
+    --linha:rgba(20,26,22,.08);--campo:#efefeb;--perigo:#c0392b;--raio:16px;--sombra:0 1px 2px rgba(20,26,22,.04),0 1px 1px rgba(20,26,22,.02)
+  }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);font-size:16px;padding-bottom:76px}
-  header{position:sticky;top:0;z-index:5;background:var(--verde);color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
-  header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  header button{background:none;border:none;color:#fff;font-size:22px;padding:0 6px}
-  main{padding:14px;max-width:720px;margin:0 auto}
-  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--borda);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-  nav button{flex:1;border:none;background:none;padding:10px 0 12px;font-size:12px;color:var(--cinza);display:flex;flex-direction:column;align-items:center;gap:2px}
-  nav button span{font-size:22px}
-  nav button.ativo{color:var(--verde);font-weight:600}
-  .card{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:14px;margin-bottom:12px}
-  .item{display:flex;align-items:center;gap:12px;cursor:pointer}
-  .item .av{width:42px;height:42px;border-radius:50%;background:var(--claro);color:var(--verde2);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
-  .item .t{font-weight:600}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);font-size:16px;line-height:1.4;padding-bottom:84px;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer}
+  .ic{flex-shrink:0;display:block}
+  header{position:sticky;top:0;z-index:5;background:rgba(246,246,243,.86);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);padding:12px 16px 10px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;max-width:720px;margin:0 auto}
+  header h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header button{background:var(--sup);border:none;color:var(--texto);width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:var(--sombra);margin-left:-4px;flex-shrink:0}
+  main{padding:4px 16px 16px;max-width:720px;margin:0 auto}
+  nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--linha);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav button{flex:1;border:none;background:none;padding:9px 0 10px;font-size:11px;font-weight:500;color:var(--cinza2);display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button.ativo{color:var(--verde)}
+  .card{background:var(--sup);border-radius:var(--raio);padding:16px;margin-bottom:12px;box-shadow:var(--sombra)}
+  .lista{background:var(--sup);border-radius:var(--raio);box-shadow:var(--sombra);overflow:hidden;margin-bottom:12px}
+  .lista:has(.vazio),.lista:empty{background:none;box-shadow:none}
+  .item{display:flex;align-items:center;gap:12px;cursor:pointer;position:relative}
+  .lista .item{background:none;border-radius:0;box-shadow:none;margin:0;padding:13px 16px}
+  .lista .item+.item::before{content:"";position:absolute;top:0;left:68px;right:0;border-top:1px solid var(--linha)}
+  .lista .item:active{background:var(--campo)}
+  .item .av{width:40px;height:40px;border-radius:50%;background:var(--claro);color:var(--verde2);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex-shrink:0;letter-spacing:.02em}
+  .item .t{font-weight:600;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  header.interno h1{font-size:19px;letter-spacing:-.01em}
+  .item .seta{color:var(--cinza2)}
   .sub{color:var(--cinza);font-size:13px}
-  label{display:block;font-size:13px;color:var(--cinza);margin:10px 0 4px}
-  input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--borda);border-radius:10px;font-size:16px;background:#fff;color:var(--texto);font-family:inherit}
-  textarea{min-height:80px;resize:vertical}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:600;background:var(--verde);color:#fff;width:100%;margin-top:10px}
-  .btn.sec{background:var(--claro);color:var(--verde2)}
-  .btn.perigo{background:#fdecea;color:var(--perigo)}
+  .trilha{color:var(--cinza);font-size:13px;margin:-2px 0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  label{display:block;font-size:13px;font-weight:500;color:var(--cinza);margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid transparent;border-radius:12px;font-size:16px;background:var(--campo);color:var(--texto);font-family:inherit;outline:none;transition:border-color .15s,background .15s;-webkit-appearance:none;appearance:none}
+  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236c736e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+  input:focus,select:focus,textarea:focus{border-color:var(--verde);background:var(--sup)}
+  input[type=checkbox]{-webkit-appearance:auto;appearance:auto;accent-color:var(--verde)}
+  textarea{min-height:88px;resize:vertical}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:14px;min-height:52px;padding:12px 16px;font-size:15px;font-weight:600;background:var(--verde);color:#fff;width:100%;margin-top:10px;transition:transform .1s,opacity .15s}
+  .btn:active{transform:scale(.98)}
+  .btn.sec{background:var(--campo);color:var(--texto)}
+  .btn.perigo{background:none;color:var(--perigo);font-weight:500;min-height:44px}
   .btn:disabled{opacity:.5}
-  .linha{display:flex;gap:8px}.linha>*{flex:1}
-  .busca{margin-bottom:12px}
-  .gps{font-size:13px;padding:8px 10px;border-radius:8px;background:#fff8e1;color:#7a5b00;margin-bottom:10px}
+  .linha{display:flex;gap:8px}.linha>*{flex:1;min-width:0}
+  .busca{position:relative;margin-bottom:14px}
+  .busca .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--cinza2);pointer-events:none}
+  .busca input{padding-left:42px;background:var(--sup);box-shadow:var(--sombra)}
+  .gps{display:flex;align-items:center;gap:8px;font-size:13px;padding:10px 14px;border-radius:12px;background:#fdf6e3;color:#8a6400;margin-bottom:12px}
+  .gps::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0;animation:pulso 1.4s ease-in-out infinite}
   .gps.ok{background:var(--claro);color:var(--verde2)}
-  .gps.erro{background:#fdecea;color:var(--perigo)}
-  .fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-  .fotos .f{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#ddd}
+  .gps.ok::before{animation:none}
+  .gps.erro{background:#fbeceb;color:var(--perigo)}
+  .gps.erro::before{animation:none}
+  @keyframes pulso{50%{opacity:.25}}
+  .fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+  .fotos .f{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--campo)}
   .fotos img{width:100%;height:100%;object-fit:cover;display:block}
-  .fotos .x{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;width:26px;height:26px;font-size:14px}
-  .vazio{text-align:center;color:var(--cinza);padding:30px 10px}
-  .tag{display:inline-block;background:var(--claro);color:var(--verde2);font-size:12px;padding:2px 8px;border-radius:20px;margin-right:4px}
-  .fab{position:fixed;right:18px;bottom:88px;width:56px;height:56px;border-radius:50%;background:var(--verde);color:#fff;border:none;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:6}
-  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#263226;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90%;text-align:center}
-  .sec-t{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--cinza);margin:18px 0 8px}
-  .foto-grande{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:30;display:flex;align-items:center;justify-content:center}
+  .fotos .x{position:absolute;top:5px;right:5px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;padding:0}
+  .vazio{text-align:center;color:var(--cinza);padding:48px 16px;font-size:15px}
+  .tag{display:inline-flex;align-items:center;gap:4px;background:var(--campo);color:var(--cinza);font-size:12px;font-weight:500;padding:3px 9px;border-radius:20px;white-space:nowrap}
+  .tag.verde{background:var(--claro);color:var(--verde2)}
+  .fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:18px;background:var(--verde);color:#fff;border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(31,122,69,.35);z-index:6}
+  .fab:active{transform:scale(.95)}
+  .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,26,22,.92);color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;z-index:20;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.18);animation:sobe .2s ease-out}
+  @keyframes sobe{from{opacity:0;transform:translate(-50%,8px)}}
+  .sec-t{font-size:13px;font-weight:600;color:var(--cinza);margin:22px 4px 8px}
+  .cab-t{font-size:17px;font-weight:700;margin-bottom:2px}
+  .foto-grande{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:30;display:flex;align-items:center;justify-content:center}
   .foto-grande img{max-width:100%;max-height:100%}
-  .carregando{position:fixed;inset:0;background:rgba(255,255,255,.7);z-index:40;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--verde2)}
+  .carregando{position:fixed;inset:0;background:rgba(246,246,243,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:40;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--verde2)}
   .hidden{display:none!important}
 </style>
 </head>
 <body>
 <header>
-  <button id="voltar" class="hidden" aria-label="Voltar">←</button>
-  <h1 id="titulo">ATER Campo</h1>
+  <button id="voltar" class="hidden" aria-label="Voltar"></button>
+  <h1 id="titulo">ATERPH</h1>
 </header>
 <main id="tela"></main>
 <nav>
-  <button data-aba="beneficiarios" class="ativo"><span>👥</span>Beneficiários</button>
-  <button data-aba="exportar"><span>📦</span>Exportar</button>
-  <button data-aba="config"><span>⚙️</span>Configurações</button>
+  <button data-aba="beneficiarios" class="ativo"><span data-ic="pessoas"></span>Beneficiários</button>
+  <button data-aba="exportar"><span data-ic="enviar"></span>Exportar</button>
+  <button data-aba="config"><span data-ic="ajustes"></span>Configurações</button>
 </nav>
 <input type="file" id="camera" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="galeria" accept="image/*" multiple class="hidden">
 <input type="file" id="arquivoCsv" accept=".csv,text/csv,text/plain" class="hidden">
-<input type="file" id="arquivoBackup" accept=".zip,application/zip" class="hidden">
+<input type="file" id="arquivoBackup" accept=".zip,application/zip" multiple class="hidden">
 <script src="jszip.min.js"></script>
 <script>
 "use strict";
@@ -102,6 +128,37 @@ async function getConfig(chave, padrao=''){ const c = await pegar('config', chav
 const setConfig = (chave, valor) => salvar('config', {chave, valor});
 
 /* ================== UTILITÁRIOS ================== */
+// ícones de linha (24×24, traço na cor do texto)
+const ICONES = {
+  pessoas:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>',
+  enviar:'<path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
+  ajustes:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  imagem:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+  editar:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  voltar:'<path d="M15 5l-7 7 7 7"/>',
+  seta:'<path d="M9 5l7 7-7 7"/>',
+  mais:'<path d="M12 5v14M5 12h14"/>',
+  busca:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  pino:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  folha:'<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19l7-7"/>',
+  casa:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  prancheta:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/>',
+  lixo:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  fechar:'<path d="M6 6l12 12M18 6L6 18"/>',
+  caixa:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+  pasta:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  tabela:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
+  mapa:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+  baixar:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/>',
+  arquivo:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  escudo:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  restaurar:'<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/>',
+  telefone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+  compartilhar:'<path d="M4 12l16-8-6 16-3-7z"/>'
+};
+const ic = (n, t=20) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n]}</svg>`;
 const $ = s => document.querySelector(s);
 const tela = $('#tela');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -125,6 +182,15 @@ function gms(v, eixo){
 const gmsPar = (lat,lng) => `${gms(lat,'lat')}  ${gms(lng,'lng')}`;
 function toast(msg, ms=2600){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), ms); }
 function carregando(msg){ const c=document.createElement('div'); c.className='carregando'; c.textContent=msg||'Processando…'; document.body.appendChild(c); return ()=>c.remove(); }
+// janela com um botão: o compartilhamento do celular só abre depois de um toque do usuário
+function esperarToque(msg, rotulo){
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'carregando';
+    d.innerHTML = `<div class="card" style="max-width:340px;margin:16px;text-align:center"><div style="white-space:pre-line;font-weight:400;color:var(--texto)">${esc(msg)}</div><button class="btn">${esc(rotulo)}</button></div>`;
+    d.querySelector('button').onclick = () => { d.remove(); res(); };
+    document.body.appendChild(d);
+  });
+}
 const blobToDataURL = b => new Promise(r => { const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b); });
 
 /* ================== GPS ================== */
@@ -143,23 +209,69 @@ function atualizarGPS(){
   const el = $('#gpsStatus'); if (!el) return;
   if (gpsAtual && Date.now()-gpsAtual.t < 60000){
     el.className = 'gps ok';
-    el.textContent = `📍 GPS ok — ${gmsPar(gpsAtual.lat, gpsAtual.lng)} (±${gpsAtual.prec} m)`;
-  } else if (gpsErro && gpsErro.startsWith('Permissão')){ el.className='gps erro'; el.textContent='⚠️ '+gpsErro; }
-  else { el.className='gps'; el.textContent='⏳ Procurando sinal de GPS… (fique em local aberto)'; }
+    el.textContent = `GPS ok · ${gmsPar(gpsAtual.lat, gpsAtual.lng)} · ±${gpsAtual.prec} m`;
+  } else if (gpsErro && gpsErro.startsWith('Permissão')){ el.className='gps erro'; el.textContent=gpsErro; }
+  else { el.className='gps'; el.textContent='Procurando sinal de GPS… fique em local aberto'; }
+}
+
+/* ================== EXIF (GPS e data gravados pela câmera na foto) ================== */
+// Lê só o necessário de um JPEG: data/hora original e coordenadas. Retorna {data, lat, lng} (cada um pode ser null).
+async function lerExif(arquivo){
+  const vazio = {data:null, lat:null, lng:null};
+  try {
+    const buf = await arquivo.slice(0, 256*1024).arrayBuffer(), dv = new DataView(buf);
+    if (dv.byteLength < 4 || dv.getUint16(0) !== 0xFFD8) return vazio;
+    let p = 2;
+    while (p + 4 <= dv.byteLength){
+      if (dv.getUint8(p) !== 0xFF) return vazio;
+      const marca = dv.getUint8(p+1), tam = dv.getUint16(p+2);
+      if (marca === 0xE1 && p+10 <= dv.byteLength && dv.getUint32(p+4) === 0x45786966) return lerTiff(dv, p+10) || vazio; // "Exif"
+      if (marca === 0xDA) return vazio; // começou a imagem, não há EXIF
+      p += 2 + tam;
+    }
+  } catch(e){ console.warn('EXIF ilegível', e); }
+  return vazio;
+}
+function lerTiff(dv, t){
+  const le = dv.getUint16(t) === 0x4949;
+  const u16 = o => dv.getUint16(t+o, le), u32 = o => dv.getUint32(t+o, le);
+  const tags = ifd => { const out = {}; const n = u16(ifd); for (let i=0;i<n;i++){ const e = ifd+2+i*12; out[u16(e)] = {tipo:u16(e+2), qtd:u32(e+4), off:e+8}; } return out; };
+  const valOff = tg => { const bytes = ({1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8})[tg.tipo]*tg.qtd; return bytes > 4 ? u32(tg.off) : tg.off; };
+  const texto = tg => { const o = valOff(tg); let s=''; for (let i=0;i<tg.qtd;i++){ const c = dv.getUint8(t+o+i); if (!c) break; s += String.fromCharCode(c); } return s; };
+  const racionais = tg => { const o = valOff(tg); return [0,1,2].map(i => { const d = u32(o+i*8+4); return d ? u32(o+i*8)/d : 0; }); };
+  const ifd0 = tags(u32(4)), r = {data:null, lat:null, lng:null};
+  if (ifd0[0x8769]){
+    const ex = tags(u32(ifd0[0x8769].off)), td = ex[0x9003] || ex[0x9004];
+    const m = td && texto(td).match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+    if (m && m[1] !== '0000') r.data = new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]).getTime();
+  }
+  if (ifd0[0x8825]){
+    const g = tags(u32(ifd0[0x8825].off));
+    if (g[2] && g[4]){
+      const dec = ([gr,mi,se]) => gr + mi/60 + se/3600;
+      let lat = dec(racionais(g[2])), lng = dec(racionais(g[4]));
+      if (g[1] && texto(g[1]) === 'S') lat = -lat;
+      if (g[3] && texto(g[3]) === 'W') lng = -lng;
+      if ((lat || lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180){ r.lat = lat; r.lng = lng; }
+    }
+  }
+  return r;
 }
 
 /* ================== CARIMBO NA FOTO ================== */
-async function carimbarFoto(arquivo, benef, gps){
+const precTxt = p => p!=null ? ` (±${p} m)` : '';
+// gps = {lat, lng, prec, fonte} ou null; quando = data/hora da foto (ms)
+async function carimbarFoto(arquivo, benef, gps, quando){
   const url = URL.createObjectURL(arquivo);
   const img = await new Promise((res, rej) => { const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
   const MAX = 2048; let w = img.naturalWidth, h = img.naturalHeight;
   const esc_ = Math.min(1, MAX/Math.max(w,h)); w = Math.round(w*esc_); h = Math.round(h*esc_);
   const tecnico = await getConfig('tecnico'), entidade = await getConfig('entidade','Cooperativa Terra Livre');
-  const agora = new Date();
+  const agora = new Date(quando || Date.now());
   const linhas = [
     `Beneficiário: ${benef.nome}`,
     `Comunidade: ${benef.comunidade || '—'} | Município: ${benef.municipio || '—'}`,
-    gps ? `Lat: ${gms(gps.lat,'lat')}  Long: ${gms(gps.lng,'lng')}  (±${gps.prec} m)` : 'Sem coordenadas GPS',
+    gps ? `Lat: ${gms(gps.lat,'lat')}  Long: ${gms(gps.lng,'lng')}${gps.prec!=null ? `  (±${gps.prec} m)` : '  (GPS da foto)'}` : 'Sem coordenadas GPS',
     (benef.programa || entidade) ? [benef.programa ? 'Projeto '+benef.programa : '', entidade].filter(Boolean).join(' – ') : null,
     `${dataBR(agora)} ${horaBR(agora)}${tecnico ? ' | Técnico: '+tecnico : ''}`
   ].filter(Boolean);
@@ -186,62 +298,96 @@ async function carimbarFoto(arquivo, benef, gps){
 
 /* ================== NAVEGAÇÃO ================== */
 let pilha = [];
+let aoSair = null;      // salvamento pendente da tela atual (feito antes de trocar de tela)
+let limpezas = [];      // liberar memória da tela anterior (miniaturas etc.)
 function ir(fn, ...args){ pilha.push([fn,args]); render(); }
 function voltar(){ if (pilha.length>1){ pilha.pop(); render(); } }
 function raiz(fn){ pilha = [[fn,[]]]; render(); }
+async function salvarPendente(){
+  const f = aoSair; aoSair = null;
+  if (f) { try { await f(); } catch(e){ console.error(e); toast('Erro ao salvar as anotações.'); } }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') salvarPendente(); });
 async function render(){
+  await salvarPendente();
+  limpezas.forEach(f => { try { f(); } catch(e){} }); limpezas = [];
   const [fn,args] = pilha[pilha.length-1];
   if (fn !== telaVisita) pararGPS();
   $('#voltar').classList.toggle('hidden', pilha.length<=1);
+  document.querySelector('header').classList.toggle('interno', pilha.length>1);
   window.scrollTo(0,0);
   await fn(...args);
 }
-$('#voltar').onclick = voltar;
+$('#voltar').onclick = voltar; $('#voltar').innerHTML = ic('voltar', 22);
+document.querySelectorAll('[data-ic]').forEach(el => el.outerHTML = ic(el.dataset.ic, 24));
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x=>x.classList.remove('ativo')); b.classList.add('ativo');
   raiz({beneficiarios:telaLista, exportar:telaExportar, config:telaConfig}[b.dataset.aba]);
 });
 function titulo(t){ $('#titulo').textContent = t; }
 
-/* ================== TELA: LISTA DE BENEFICIÁRIOS ================== */
-let filtroTexto = '', filtroMun = '';
-async function telaLista(){
-  titulo('Beneficiários');
-  const lista = (await todos('beneficiarios')).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+/* ================== TELA: LISTA DE BENEFICIÁRIOS (Entidade → Projeto → Município → Comunidade) ================== */
+let filtroTexto = '';
+const rotuloProjeto = p => p ? 'Projeto ' + p : 'Sem projeto';
+async function telaLista(nivel = {}){
+  const entidade = await getConfig('entidade','Cooperativa Terra Livre') || 'Cooperativa Terra Livre';
+  const todosB = (await todos('beneficiarios')).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const visitas = await todos('visitas');
   const nVis = {}; visitas.forEach(v => nVis[v.benefId] = (nVis[v.benefId]||0)+1);
-  const municipios = [...new Set(lista.map(b=>b.municipio).filter(Boolean))].sort();
+  const temP = 'programa' in nivel, temM = 'municipio' in nivel, temC = 'comunidade' in nivel;
+  // beneficiários dentro do nível atual
+  const lista = todosB.filter(b => (!temP || (b.programa||'')===nivel.programa) && (!temM || (b.municipio||'')===nivel.municipio) && (!temC || (b.comunidade||'')===nivel.comunidade));
+  const prof = temC ? 3 : temM ? 2 : temP ? 1 : 0;
+  const campoGrupo = ['programa','municipio','comunidade'][prof];
+  const rotulo = v => campoGrupo==='programa' ? rotuloProjeto(v) : (v || (campoGrupo==='municipio' ? 'Sem município' : 'Sem comunidade'));
+  const trilha = [entidade, temP && rotuloProjeto(nivel.programa), temM && (nivel.municipio||'Sem município'), temC && (nivel.comunidade||'Sem comunidade')].filter(Boolean);
+  titulo(prof ? trilha[trilha.length-1] : entidade);
   tela.innerHTML = `
-    <div class="busca linha">
-      <input id="busca" placeholder="🔎 Buscar nome ou comunidade" value="${esc(filtroTexto)}">
-      ${municipios.length>1 ? `<select id="fMun" style="max-width:40%"><option value="">Todos</option>${municipios.map(m=>`<option ${m===filtroMun?'selected':''}>${esc(m)}</option>`).join('')}</select>`:''}
-    </div>
-    <div id="lista"></div>
-    <button class="fab" id="novo" aria-label="Novo beneficiário">+</button>`;
-  const desenhar = () => {
-    const q = filtroTexto.toLowerCase();
-    const f = lista.filter(b => (!filtroMun || b.municipio===filtroMun) && (!q || [b.nome,b.comunidade,b.municipio,b.programa].join(' ').toLowerCase().includes(q)));
-    $('#lista').innerHTML = f.length ? f.map(b => `
-      <div class="card item" data-id="${b.id}">
+    ${prof ? `<div class="trilha">${trilha.slice(0,-1).map(esc).join(' › ')}</div>` : ''}
+    <div class="busca">${ic('busca',18)}<input id="busca" type="search" placeholder="Buscar nome ou comunidade" value="${esc(filtroTexto)}"></div>
+    <div id="lista" class="lista"></div>
+    <button class="fab" id="novo" aria-label="Novo beneficiário">${ic('mais',26)}</button>`;
+  const cartaoB = b => `
+      <div class="item" data-id="${b.id}">
         <div class="av">${esc(iniciais(b.nome))}</div>
         <div style="flex:1;min-width:0">
           <div class="t">${esc(b.nome)}</div>
-          <div class="sub">${esc(b.comunidade||'—')} · ${esc(b.municipio||'—')}${b.programa?` · <b>${esc(b.programa)}</b>`:''}</div>
+          ${temC && !filtroTexto.trim() ? '' : `<div class="sub">${esc(b.comunidade||'—')} · ${esc(b.municipio||'—')}${b.programa && !temP ?` · ${esc(b.programa)}`:''}</div>`}
         </div>
-        <span class="tag">${nVis[b.id]||0} visita${(nVis[b.id]||0)===1?'':'s'}</span>
-      </div>`).join('')
-      : `<div class="vazio">${lista.length ? 'Nenhum resultado.' : 'Nenhum beneficiário cadastrado ainda.<br><br>Toque no <b>+</b> para cadastrar, ou importe uma planilha CSV em <b>Configurações</b>.'}</div>`;
-    document.querySelectorAll('#lista .item').forEach(el => el.onclick = () => ir(telaBenef, el.dataset.id));
+        <span class="tag${nVis[b.id] ? ' verde' : ''}">${nVis[b.id]||0} visita${(nVis[b.id]||0)===1?'':'s'}</span>
+      </div>`;
+  const desenhar = () => {
+    const q = filtroTexto.toLowerCase().trim();
+    let html;
+    if (q || prof===3){
+      const f = lista.filter(b => !q || [b.nome,b.comunidade,b.municipio,b.programa].join(' ').toLowerCase().includes(q));
+      html = f.length ? f.map(cartaoB).join('') : `<div class="vazio">${todosB.length ? 'Nenhum beneficiário aqui.' : 'Nenhum beneficiário cadastrado ainda.<br><br>Toque no <b>+</b> para cadastrar, ou importe uma planilha CSV em <b>Configurações</b>.'}</div>`;
+    } else {
+      const grupos = {};
+      lista.forEach(b => { const k = b[campoGrupo]||''; (grupos[k] = grupos[k] || []).push(b); });
+      const chaves = Object.keys(grupos).sort((a,b)=> (a===''?1:0)-(b===''?1:0) || a.localeCompare(b,'pt-BR'));
+      html = chaves.length ? chaves.map(k => { const g = grupos[k], nv = g.reduce((s,b)=>s+(nVis[b.id]||0),0); return `
+      <div class="item grupo" data-k="${esc(k)}">
+        <div class="av">${ic(['folha','pino','casa'][prof])}</div>
+        <div style="flex:1;min-width:0"><div class="t">${esc(rotulo(k))}</div>
+          <div class="sub">${g.length} beneficiário${g.length===1?'':'s'} · ${nv} visita${nv===1?'':'s'}</div></div>
+        <span class="seta">${ic('seta',18)}</span>
+      </div>`; }).join('')
+      : `<div class="vazio">Nenhum beneficiário cadastrado ainda.<br><br>Toque no <b>+</b> para cadastrar, ou importe uma planilha CSV em <b>Configurações</b>.</div>`;
+    }
+    $('#lista').innerHTML = html;
+    document.querySelectorAll('#lista .item[data-id]').forEach(el => el.onclick = () => ir(telaBenef, el.dataset.id));
+    document.querySelectorAll('#lista .grupo').forEach(el => el.onclick = () => ir(telaLista, {...nivel, [campoGrupo]: el.dataset.k}));
   };
   desenhar();
   $('#busca').oninput = e => { filtroTexto = e.target.value; desenhar(); };
-  if ($('#fMun')) $('#fMun').onchange = e => { filtroMun = e.target.value; desenhar(); };
-  $('#novo').onclick = () => ir(telaFormBenef, null);
+  $('#novo').onclick = () => ir(telaFormBenef, null, nivel);
 }
 
 /* ================== TELA: CADASTRO / EDIÇÃO ================== */
-async function telaFormBenef(id){
-  const b = id ? await pegar('beneficiarios', id) : {nome:'',municipio:await getConfig('ultimoMunicipio'),comunidade:'',programa:await getConfig('ultimoPrograma','Da Terra à Mesa'),telefone:'',documento:'',obs:''};
+async function telaFormBenef(id, nivel = {}){
+  // um cadastro novo já vem com o projeto, o município e a comunidade da pasta em que você está
+  const b = id ? await pegar('beneficiarios', id) : {nome:'', municipio: 'municipio' in nivel ? nivel.municipio : await getConfig('ultimoMunicipio'), comunidade: nivel.comunidade||'', programa: 'programa' in nivel ? nivel.programa : await getConfig('ultimoPrograma','Da Terra à Mesa'), telefone:'', documento:'', obs:''};
   const lista = await todos('beneficiarios');
   const muns = [...new Set(lista.map(x=>x.municipio).filter(Boolean))], coms = [...new Set(lista.map(x=>x.comunidade).filter(Boolean))];
   titulo(id ? 'Editar beneficiário' : 'Novo beneficiário');
@@ -280,26 +426,25 @@ async function telaBenef(id){
   const visitas = (await porIndice('visitas','benefId',id)).sort((a,b)=>b.data-a.data);
   const fotos = await porIndice('fotos','benefId',id);
   const nF = {}; fotos.forEach(f => nF[f.visitaId] = (nF[f.visitaId]||0)+1);
-  titulo('📁 ' + b.nome);
+  titulo(b.nome);
   tela.innerHTML = `
     <div class="card">
-      <div class="t" style="font-size:18px;font-weight:700">${esc(b.nome)}</div>
-      <div class="sub">${esc(b.comunidade)} · ${esc(b.municipio)}${b.telefone?' · 📞 '+esc(b.telefone):''}</div>
-      ${b.programa?`<div style="margin-top:6px"><span class="tag">Projeto ${esc(b.programa)}</span></div>`:''}
-      ${b.obs ? `<div style="margin-top:8px;font-size:14px">${esc(b.obs)}</div>`:''}
-      <div class="linha"><button class="btn sec" id="editar">✏️ Editar</button><button class="btn sec" id="exportar">📦 Exportar pasta</button></div>
-      <button class="btn" id="novaVisita">📷 Nova visita técnica</button>
+      <div class="sub">${esc(b.comunidade)} · ${esc(b.municipio)}</div>
+      ${b.programa || b.telefone ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${b.programa?`<span class="tag verde">Projeto ${esc(b.programa)}</span>`:''}${b.telefone?`<a class="tag" href="tel:${esc(b.telefone.replace(/[^\d+]/g,''))}" style="text-decoration:none">${ic('telefone',13)} ${esc(b.telefone)}</a>`:''}</div>`:''}
+      ${b.obs ? `<div style="margin-top:12px;font-size:14px;color:var(--cinza)">${esc(b.obs)}</div>`:''}
+      <button class="btn" id="novaVisita">${ic('camera')} Nova visita técnica</button>
+      <div class="linha"><button class="btn sec" id="editar">${ic('editar',18)} Editar</button><button class="btn sec" id="exportar">${ic('caixa',18)} Exportar</button></div>
     </div>
-    <div class="sec-t">Visitas (${visitas.length})</div>
-    ${visitas.length ? visitas.map(v => `
-      <div class="card item" data-id="${v.id}">
-        <div class="av">📋</div>
+    <div class="sec-t">Visitas · ${visitas.length}</div>
+    ${visitas.length ? '<div class="lista">' + visitas.map(v => `
+      <div class="item" data-id="${v.id}">
+        <div class="av">${ic('prancheta')}</div>
         <div style="flex:1;min-width:0">
-          <div class="t">${dataBR(v.data)} — ${esc(v.tipo||'Visita técnica')}</div>
-          <div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(v.observacoes||'Sem observações')}</div>
+          <div class="t">${esc(v.tipo||'Visita técnica')}</div>
+          <div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${dataBR(v.data)}${v.observacoes ? ' · '+esc(v.observacoes) : ''}</div>
         </div>
-        <span class="tag">📷 ${nF[v.id]||0}</span>
-      </div>`).join('') : '<div class="vazio">Nenhuma visita registrada.</div>'}`;
+        <span class="tag">${ic('camera',13)} ${nF[v.id]||0}</span>
+      </div>`).join('') + '</div>' : '<div class="vazio">Nenhuma visita registrada.</div>'}`;
   $('#editar').onclick = () => ir(telaFormBenef, id);
   $('#exportar').onclick = () => exportarBenef([b], `${nomePasta(b.nome)}.zip`);
   $('#novaVisita').onclick = async () => {
@@ -317,42 +462,50 @@ async function telaVisita(id){
   iniciarGPS();
   tela.innerHTML = `
     <div class="card">
-      <div class="t" style="font-weight:700">${esc(b.nome)}</div>
+      <div class="cab-t">${esc(b.nome)}</div>
       <div class="sub">${esc(b.comunidade)} · ${esc(b.municipio)}</div>
     </div>
     <div id="gpsStatus" class="gps"></div>
     <div class="card">
       <div class="linha">
-        <button class="btn" id="tirar">📷 Tirar foto</button>
-        <button class="btn sec" id="daGaleria">🖼️ Da galeria</button>
+        <button class="btn" id="tirar">${ic('camera')} Tirar foto</button>
+        <button class="btn sec" id="daGaleria">${ic('imagem')} Galeria</button>
       </div>
       <div class="fotos" id="fotos"></div>
     </div>
     <div class="card">
-      <div class="linha">
-        <div><label>Data</label><input type="date" id="data" value="${dataISO(v.data)}"></div>
-        <div><label>Tipo</label><select id="tipo">${['Visita técnica','Diagnóstico inicial','Acompanhamento','Orientação técnica','Entrega de insumos','Vistoria / fiscalização','Capacitação','Outro'].map(t=>`<option ${t===v.tipo?'selected':''}>${t}</option>`).join('')}</select></div>
+      <div class="linha" style="flex-wrap:wrap">
+        <div style="flex:1 1 140px"><label>Data</label><input type="date" id="data" value="${dataISO(v.data)}"></div>
+        <div style="flex:2 1 180px"><label>Tipo</label><select id="tipo">${['Visita técnica','Diagnóstico inicial','Acompanhamento','Orientação técnica','Entrega de insumos','Vistoria / fiscalização','Capacitação','Outro'].map(t=>`<option ${t===v.tipo?'selected':''}>${t}</option>`).join('')}</select></div>
       </div>
       <label>Atividade / cultura / criação</label><input id="cultura" value="${esc(v.cultura)}" placeholder="Ex.: caprinocultura, milho, horta">
       <label>Observações da visita</label><textarea id="observacoes" placeholder="O que foi encontrado na propriedade">${esc(v.observacoes)}</textarea>
       <label>Recomendações técnicas</label><textarea id="recomendacoes">${esc(v.recomendacoes)}</textarea>
       <label>Resultados / encaminhamentos</label><textarea id="resultados">${esc(v.resultados)}</textarea>
-      <button class="btn" id="salvarVisita">💾 Salvar visita</button>
+      <button class="btn" id="salvarVisita">${ic('ok')} Salvar visita</button>
       <button class="btn perigo" id="excluirVisita">Excluir visita</button>
     </div>`;
   atualizarGPS();
   const campos = ['tipo','cultura','observacoes','recomendacoes','resultados','data'];
-  const coletar = async () => {
-    const atual = await pegar('visitas', id);
-    campos.forEach(k => atual[k] = $('#'+k).value);
-    const d = $('#data').value; if (d) { const [y,m,dd] = d.split('-').map(Number); const o = new Date(atual.data); o.setFullYear(y,m-1,dd); atual.data = o.getTime(); }
+  // os valores dos campos são lidos na hora (a tela pode sumir antes de o salvamento terminar)
+  const lerCampos = () => { const o = {}; for (const k of campos){ const el = $('#'+k); if (!el) return null; o[k] = el.value; } return o; };
+  const coletar = async (valores = lerCampos()) => {
+    const atual = await pegar('visitas', id); if (!atual || !valores) return atual;
+    campos.filter(k => k!=='data').forEach(k => atual[k] = valores[k]);
+    const d = valores.data; if (d) { const [y,m,dd] = d.split('-').map(Number); const o = new Date(atual.data); o.setFullYear(y,m-1,dd); atual.data = o.getTime(); }
     return atual;
   };
-  let timer; campos.forEach(k => $('#'+k).addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(async()=>salvar('visitas', await coletar()), 800); }));
+  let timer;
+  const salvarAgora = async () => { clearTimeout(timer); const val = lerCampos(); if (!val) return; const a = await coletar(val); if (a) await salvar('visitas', a); };
+  campos.forEach(k => $('#'+k).addEventListener('input', () => { clearTimeout(timer); aoSair = salvarAgora; timer = setTimeout(async()=>{ await salvarAgora(); if (aoSair===salvarAgora) aoSair = null; }, 800); }));
+  let urls = [];
+  limpezas.push(() => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; });
   const desenharFotos = async () => {
     const fs = (await porIndice('fotos','visitaId',id)).sort((a,b)=>a.data-b.data);
-    const urls = fs.map(f => URL.createObjectURL(f.mini || f.blob));
-    $('#fotos').innerHTML = fs.length ? fs.map((f,i)=>`<div class="f"><img src="${urls[i]}" data-id="${f.id}"><button class="x" data-id="${f.id}">✕</button></div>`).join('') : '<div class="sub" style="grid-column:1/-1;padding:6px 0">Nenhuma foto ainda.</div>';
+    if (!$('#fotos')) return;
+    urls.forEach(u => URL.revokeObjectURL(u));
+    urls = fs.map(f => URL.createObjectURL(f.mini || f.blob));
+    $('#fotos').innerHTML = fs.length ? fs.map((f,i)=>`<div class="f"><img src="${urls[i]}" data-id="${f.id}"><button class="x" data-id="${f.id}" aria-label="Excluir foto">${ic('fechar',16)}</button></div>`).join('') : '<div class="sub" style="grid-column:1/-1;padding:6px 0">Nenhuma foto ainda.</div>';
     $('#fotos').querySelectorAll('img').forEach(img => img.onclick = async () => {
       const f = await pegar('fotos', img.dataset.id); const d=document.createElement('div'); d.className='foto-grande';
       const u = URL.createObjectURL(f.blob); d.innerHTML=`<img src="${u}">`; d.onclick=()=>{URL.revokeObjectURL(u); d.remove();}; document.body.appendChild(d);
@@ -360,28 +513,58 @@ async function telaVisita(id){
     $('#fotos').querySelectorAll('.x').forEach(x => x.onclick = async e => { e.stopPropagation(); if (confirm('Excluir esta foto?')) { await apagar('fotos', x.dataset.id); desenharFotos(); } });
   };
   desenharFotos();
-  const processar = async files => {
+  const gpsRecente = () => (gpsAtual && Date.now()-gpsAtual.t < 120000) ? {lat:gpsAtual.lat, lng:gpsAtual.lng, prec:gpsAtual.prec, fonte:'aparelho'} : null;
+  // Câmera: a foto é de agora, então vale o GPS atual do aparelho.
+  const daCamera = async files => {
     if (!files.length) return;
-    const gps = (gpsAtual && Date.now()-gpsAtual.t < 120000) ? {...gpsAtual} : null;
+    const gps = gpsRecente();
     if (!gps && !confirm('Ainda sem sinal de GPS. Salvar a foto mesmo assim, sem coordenadas?')) return;
+    await processar(files.map(file => ({file, gps, quando: Date.now(), origem:'camera'})));
+  };
+  // Galeria: a foto pode ser antiga. Usa o GPS e a data gravados na foto; o GPS atual só se o técnico confirmar.
+  const daGaleria = async files => {
+    if (!files.length) return;
+    const fim = carregando('Lendo as fotos…');
+    const itens = [];
+    for (const file of files){
+      const ex = await lerExif(file);
+      itens.push({file, gps: ex.lat!=null ? {lat:ex.lat, lng:ex.lng, prec:null, fonte:'foto'} : null, quando: ex.data || file.lastModified || Date.now(), origem:'galeria'});
+    }
+    fim();
+    const semGps = itens.filter(i => !i.gps);
+    if (semGps.length){
+      const atual = gpsRecente();
+      const msg = `${semGps.length===itens.length ? (itens.length>1 ? 'Estas fotos não têm' : 'Esta foto não tem') : `${semGps.length} de ${itens.length} fotos não têm`} localização gravada.`;
+      if (atual && confirm(`${msg}\n\nVocê está na propriedade AGORA? Toque em OK para usar a sua localização atual.\nToque em Cancelar para salvar sem coordenadas.`)) semGps.forEach(i => i.gps = atual);
+      else if (!atual) toast(`${msg} Serão salvas sem coordenadas.`, 4000);
+    }
+    await processar(itens);
+  };
+  const processar = async itens => {
     const fim = carregando('Salvando foto…');
+    const naGaleria = (await getConfig('salvarGaleria','1')) !== '0';
     try {
-      for (const file of files){
-        const r = await carimbarFoto(file, b, gps);
-        await salvar('fotos', {id:uid(), visitaId:id, benefId:v.benefId, blob:r.blob, mini:r.mini, data:r.data, lat:gps?.lat??null, lng:gps?.lng??null, prec:gps?.prec??null});
+      for (const {file, gps, quando, origem} of itens){
+        const r = await carimbarFoto(file, b, gps, quando);
+        if (naGaleria) baixar(r.blob, nomeFotoGaleria(b, r.data));
+        await salvar('fotos', {id:uid(), visitaId:id, benefId:v.benefId, blob:r.blob, mini:r.mini, data:r.data, lat:gps?.lat??null, lng:gps?.lng??null, prec:gps?.prec??null, gpsFonte:gps?.fonte??null, origem});
       }
       const atual = await coletar();
-      if (gps && atual.lat==null){ atual.lat=gps.lat; atual.lng=gps.lng; atual.prec=gps.prec; }
-      await salvar('visitas', atual);
-      toast(files.length>1 ? `${files.length} fotos salvas` : 'Foto salva ✔');
+      const comGps = itens.find(i => i.gps);
+      if (atual){
+        if (comGps && atual.lat==null){ atual.lat=comGps.gps.lat; atual.lng=comGps.gps.lng; atual.prec=comGps.gps.prec; }
+        await salvar('visitas', atual);
+      }
+      toast(itens.length>1 ? `${itens.length} fotos salvas` : 'Foto salva');
     } catch(err){ console.error(err); toast('Erro ao salvar a foto.'); }
     fim(); desenharFotos();
   };
-  $('#tirar').onclick = () => { $('#camera').value=''; $('#camera').onchange = e => processar([...e.target.files]); $('#camera').click(); };
-  $('#daGaleria').onclick = () => { $('#galeria').value=''; $('#galeria').onchange = e => processar([...e.target.files]); $('#galeria').click(); };
-  $('#salvarVisita').onclick = async () => { clearTimeout(timer); await salvar('visitas', await coletar()); toast('Visita salva ✔'); voltar(); };
+  $('#tirar').onclick = () => { $('#camera').value=''; $('#camera').onchange = e => daCamera([...e.target.files]); $('#camera').click(); };
+  $('#daGaleria').onclick = () => { $('#galeria').value=''; $('#galeria').onchange = e => daGaleria([...e.target.files]); $('#galeria').click(); };
+  $('#salvarVisita').onclick = async () => { await salvarAgora(); aoSair = null; toast('Visita salva'); voltar(); };
   $('#excluirVisita').onclick = async () => {
     if (!confirm('Excluir esta visita e as fotos dela?')) return;
+    clearTimeout(timer); aoSair = null;
     for (const f of await porIndice('fotos','visitaId',id)) await apagar('fotos', f.id);
     await apagar('visitas', id); toast('Visita excluída.'); voltar();
   };
@@ -394,10 +577,10 @@ function relatorioTxt(b, v, fotos, cfg){
     `Beneficiário: ${b.nome}`, `Projeto: ${b.programa||'—'}`, `Município: ${b.municipio}`, `Comunidade: ${b.comunidade}`,
     b.telefone ? `Telefone: ${b.telefone}` : '', b.documento ? `Documento: ${b.documento}` : '', '',
     `Data: ${dataBR(v.data)}`, `Tipo: ${v.tipo}`, `Atividade/cultura: ${v.cultura||'—'}`,
-    `Coordenadas: ${v.lat!=null ? `${gmsPar(v.lat, v.lng)} (±${v.prec} m)` : 'não registradas'}`,
+    `Coordenadas: ${v.lat!=null ? `${gmsPar(v.lat, v.lng)}${precTxt(v.prec)}` : 'não registradas'}`,
     `Técnico: ${cfg.tecnico||'—'}`, '',
     'OBSERVAÇÕES', v.observacoes||'—', '', 'RECOMENDAÇÕES TÉCNICAS', v.recomendacoes||'—', '', 'RESULTADOS / ENCAMINHAMENTOS', v.resultados||'—', '',
-    `FOTOS (${fotos.length})`, ...fotos.map(f => `- ${f.arquivo}  |  ${dataBR(f.data)} ${horaBR(f.data)}  |  ${f.lat!=null ? `${gmsPar(f.lat, f.lng)} (±${f.prec} m)` : 'sem GPS'}`)
+    `FOTOS (${fotos.length})`, ...fotos.map(f => `- ${f.arquivo}  |  ${dataBR(f.data)} ${horaBR(f.data)}  |  ${f.lat!=null ? `${gmsPar(f.lat, f.lng)}${f.prec!=null ? precTxt(f.prec) : ' (GPS gravado na foto)'}` : 'sem GPS'}`)
   ].filter((l,i,a)=>!(l===''&&a[i-1]==='')).join('\r\n');
 }
 function fichaHtml(b, blocos, cfg){
@@ -407,7 +590,7 @@ function fichaHtml(b, blocos, cfg){
 <h1>${esc(b.nome)}</h1><div class="s">${b.programa?'Projeto '+esc(b.programa)+' · ':''}${esc(b.comunidade)} · ${esc(b.municipio)}${b.telefone?' · '+esc(b.telefone):''}${b.documento?' · '+esc(b.documento):''}</div>
 ${b.obs?`<p>${esc(b.obs)}</p>`:''}<p class="s">${esc(cfg.entidade||'')} ${cfg.tecnico?'· Técnico: '+esc(cfg.tecnico):''} · Gerado em ${dataBR(Date.now())}</p>
 ${blocos.map(({v,pasta,fotos})=>`<h2>${dataBR(v.data)} — ${esc(v.tipo)}</h2>
-<div class="s">Atividade: ${esc(v.cultura||'—')} · Coordenadas: ${v.lat!=null?`${esc(gmsPar(v.lat, v.lng))} (±${v.prec} m)`:'não registradas'}</div>
+<div class="s">Atividade: ${esc(v.cultura||'—')} · Coordenadas: ${v.lat!=null?`${esc(gmsPar(v.lat, v.lng))}${precTxt(v.prec)}`:'não registradas'}</div>
 <p><b>Observações</b></p><pre>${esc(v.observacoes||'—')}</pre><p><b>Recomendações técnicas</b></p><pre>${esc(v.recomendacoes||'—')}</pre><p><b>Resultados / encaminhamentos</b></p><pre>${esc(v.resultados||'—')}</pre>
 <div class="g">${fotos.map(f=>`<img src="${pasta}/${f.arquivo}" alt="">`).join('')}</div>`).join('')}
 </body></html>`;
@@ -418,18 +601,31 @@ function kml(pontos){
 ${pontos.map(p=>`<Placemark><name>${esc(p.nome)}</name><description>${esc(p.desc)}</description><Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>`).join('\n')}
 </Document></kml>`;
 }
+// Entidade/Projeto_X/Município/Comunidade/Beneficiário/ — nomes iguais no mesmo lugar ganham _2, _3… (ordem de cadastro)
+const pastaProjeto = p => nomePasta(p ? 'Projeto ' + p : 'Sem projeto');
+function caminhosBenef(benefs, entidade){
+  const usados = {}, caminhos = {}, raizE = nomePasta(entidade || 'Cooperativa Terra Livre');
+  [...benefs].sort((a,c)=>(a.criadoEm||0)-(c.criadoEm||0) || String(a.id).localeCompare(String(c.id))).forEach(b => {
+    const base = `${raizE}/${pastaProjeto(b.programa)}/${nomePasta(b.municipio||'sem_municipio')}/${nomePasta(b.comunidade||'sem_comunidade')}/${nomePasta(b.nome)}`;
+    const chave = base.toLowerCase(); usados[chave] = (usados[chave]||0)+1;
+    caminhos[b.id] = (usados[chave]>1 ? `${base}_${usados[chave]}` : base) + '/';
+  });
+  return caminhos;
+}
 async function montarZip(benefs, zip, prefixo=''){
   const cfg = {tecnico: await getConfig('tecnico'), entidade: await getConfig('entidade','Cooperativa Terra Livre')};
   const pontosGerais = [];
+  // a numeração considera todos os beneficiários do aparelho, para a mesma pessoa cair sempre na mesma pasta
+  const caminhos = caminhosBenef(await todos('beneficiarios'), cfg.entidade);
   for (const b of benefs){
-    const raizB = prefixo + nomePasta(b.nome) + '/';
+    const raizB = prefixo + (caminhos[b.id] || nomePasta(b.nome)+'/');
     const visitas = (await porIndice('visitas','benefId',b.id)).sort((a,c)=>a.data-c.data);
     const blocos = [], pontos = [], usadas = {};
     for (const v of visitas){
       let pasta = `${dataISO(v.data)}_${nomePasta(v.tipo)}`; usadas[pasta] = (usadas[pasta]||0)+1; if (usadas[pasta]>1) pasta += '_' + usadas[pasta];
       const fotos = (await porIndice('fotos','visitaId',v.id)).sort((a,c)=>a.data-c.data);
       fotos.forEach((f,i) => { f.arquivo = `foto_${pad(i+1)}_${dataISO(f.data)}_${pad(new Date(f.data).getHours())}${pad(new Date(f.data).getMinutes())}.jpg`; zip.file(raizB+pasta+'/'+f.arquivo, f.blob);
-        if (f.lat!=null) pontos.push({nome:`${b.nome} – ${f.arquivo}`, desc:`${b.comunidade}, ${b.municipio} · ${dataBR(f.data)} ${horaBR(f.data)} · ±${f.prec} m`, lat:f.lat, lng:f.lng}); });
+        if (f.lat!=null) pontos.push({nome:`${b.nome} – ${f.arquivo}`, desc:`${b.comunidade}, ${b.municipio} · ${dataBR(f.data)} ${horaBR(f.data)}${f.prec!=null ? ` · ±${f.prec} m` : ' · GPS da foto'}`, lat:f.lat, lng:f.lng}); });
       zip.file(raizB+pasta+'/relatorio.txt', relatorioTxt(b, v, fotos, cfg));
       blocos.push({v, pasta, fotos});
     }
@@ -440,6 +636,12 @@ async function montarZip(benefs, zip, prefixo=''){
   }
   return pontosGerais;
 }
+// baixa um arquivo direto (no Android vai para a pasta Download, que a Galeria e o Google Fotos mostram)
+function baixar(blob, nome){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 10000);
+}
+const nomeFotoGaleria = (b, quando) => { const d = new Date(quando); return `${nomePasta(b.municipio)}_${nomePasta(b.comunidade)}_${nomePasta(b.nome)}_${dataISO(d)}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`; };
 async function entregar(blob, nome){
   const file = new File([blob], nome, {type: blob.type || 'application/zip'});
   if (navigator.canShare && navigator.canShare({files:[file]})){
@@ -453,6 +655,49 @@ async function exportarBenef(benefs, nome){
   try { const zip = new JSZip(); await montarZip(benefs, zip); const blob = await zip.generateAsync({type:'blob'}); fim(); await entregar(blob, nome); }
   catch(e){ fim(); console.error(e); toast('Erro ao exportar.'); }
 }
+// Exportar sem compactar.
+// Computador (Chrome/Edge): escolhe uma pasta e grava a árvore de pastas de verdade.
+// Celular: o navegador não cria pastas; as fotos e os relatórios saem soltos, com o caminho no nome do arquivo,
+// em lotes para compartilhar (ex.: Google Drive) ou baixar.
+async function exportarSemZip(benefs){
+  let destino = null;
+  if (window.showDirectoryPicker){
+    try { destino = await window.showDirectoryPicker({mode:'readwrite'}); }
+    catch(e){ if (e.name==='AbortError') return; destino = null; }
+  }
+  let fim = carregando('Preparando arquivos…');
+  try {
+    const itens = []; await montarZip(benefs, {file:(caminho, dado) => itens.push([caminho, dado])});
+    if (destino){
+      const pastas = new Map();
+      const pasta = async partes => { const k = partes.join('/'); if (!pastas.has(k)) pastas.set(k, partes.length ? await (await pasta(partes.slice(0,-1))).getDirectoryHandle(partes[partes.length-1], {create:true}) : destino); return pastas.get(k); };
+      for (const [caminho, dado] of itens){
+        const partes = caminho.split('/'), nome = partes.pop();
+        const w = await (await (await pasta(partes)).getFileHandle(nome, {create:true})).createWritable();
+        await w.write(dado); await w.close();
+      }
+      fim(); toast(`${itens.length} arquivos gravados na pasta "${destino.name}".`, 4000); return;
+    }
+    // celular: só fotos e textos (a ficha.html depende das pastas e o .kml não pode ser compartilhado)
+    const arquivos = itens.filter(([c]) => /\.(jpg|txt)$/.test(c)).map(([c, dado]) => {
+      const nome = c.split('/').slice(2).join('_');   // tira Entidade/Projeto; fica Município_Comunidade_Beneficiário_…
+      const tipo = c.endsWith('.jpg') ? 'image/jpeg' : 'text/plain';
+      return new File([dado], nome, {type: tipo});
+    });
+    fim();
+    if (!arquivos.length) return toast('Nenhum arquivo para exportar.');
+    const LOTE = 30, n = Math.ceil(arquivos.length/LOTE);
+    const podeCompartilhar = navigator.canShare && navigator.canShare({files: arquivos.slice(0, LOTE)});
+    for (let i=0;i<n;i++){
+      const lote = arquivos.slice(i*LOTE, (i+1)*LOTE);
+      await esperarToque(`${arquivos.length} arquivos (fotos e relatórios), sem compactar.${n>1 ? `\nSerão enviados em ${n} partes.` : ''}${podeCompartilhar ? '\nEscolha o Google Drive (ou outro app) e a mesma pasta em todas as partes.' : ''}`, podeCompartilhar ? `Enviar parte ${i+1} de ${n}` : `Baixar parte ${i+1} de ${n}`);
+      if (podeCompartilhar){
+        try { await navigator.share({files: lote}); continue; } catch(e){ if (e.name==='AbortError') return; }
+      }
+      lote.forEach(f => baixar(f, f.name));
+    }
+  } catch(e){ fim(); console.error(e); toast('Erro ao exportar.'); }
+}
 
 /* ================== TELA: EXPORTAR ================== */
 async function telaExportar(){
@@ -463,27 +708,25 @@ async function telaExportar(){
   const progs = [...new Set(benefs.map(b=>b.programa).filter(Boolean))].sort();
   tela.innerHTML = `
     <div class="card">
-      <div class="t" style="font-weight:700">Pastas por beneficiário</div>
-      <div class="sub">Gera um arquivo .zip com uma pasta para cada beneficiário: fotos carimbadas, relatório de cada visita, ficha completa (abre no navegador e imprime em PDF) e pontos .kml para o Google Earth.</div>
-      <label>Filtrar</label>
+      <div class="cab-t">Pastas</div>
+      <div class="sub">Cooperativa › Projeto › Município › Comunidade › Beneficiário. Fotos, relatórios, ficha e mapa de cada um.</div>
+      <label>Quem exportar</label>
       <select id="fTipo"><option value="">Todos os beneficiários (${benefs.length})</option>
         ${progs.map(p=>`<option value="p:${esc(p)}">Projeto: ${esc(p)}</option>`).join('')}
         ${muns.map(m=>`<option value="m:${esc(m)}">Município: ${esc(m)}</option>`).join('')}
         ${comunidades.map(c=>`<option value="c:${esc(c)}">Comunidade: ${esc(c)}</option>`).join('')}</select>
-      <button class="btn" id="expTudo">📦 Gerar pastas (.zip)</button>
-      <div class="sub" style="margin-top:8px">No celular, escolha <b>Google Drive</b> na tela de compartilhar e o arquivo aparece também no computador.</div>
+      <button class="btn" id="expTudo">${ic('caixa')} Gerar pastas (.zip)</button>
+      <button class="btn sec" id="expSemZip">${ic('pasta')} Sem compactar</button>
+      <div class="sub" style="margin-top:10px">Para guardar no computador, escolha o Google Drive ao compartilhar. Sem compactar, no celular, os arquivos vão soltos, com o caminho no nome.</div>
     </div>
     <div class="card">
-      <div class="t" style="font-weight:700">Planilha geral de visitas</div>
-      <div class="sub">Uma linha por visita, para abrir no Excel / Google Planilhas.</div>
-      <button class="btn sec" id="expCsv">📊 Exportar planilha (.csv)</button>
-    </div>
-    <div class="card">
-      <div class="t" style="font-weight:700">Mapa de todas as visitas</div>
-      <button class="btn sec" id="expKml">🗺️ Exportar pontos (.kml)</button>
+      <div class="cab-t">Todas as visitas</div>
+      <div class="sub">Planilha para o Excel e pontos para o Google Earth.</div>
+      <div class="linha"><button class="btn sec" id="expCsv">${ic('tabela',18)} Planilha</button><button class="btn sec" id="expKml">${ic('mapa',18)} Mapa</button></div>
     </div>`;
   const filtrar = () => { const f = $('#fTipo').value; if (!f) return benefs; const [t,val] = [f[0], f.slice(2)]; return benefs.filter(b => t==='m' ? b.municipio===val : t==='p' ? b.programa===val : b.comunidade===val); };
   $('#expTudo').onclick = () => { const l = filtrar(); if (!l.length) return toast('Nenhum beneficiário.'); const f=$('#fTipo').value; exportarBenef(l, `ATER_${f?nomePasta(f.slice(2)):'todos'}_${dataISO(Date.now())}.zip`); };
+  $('#expSemZip').onclick = () => { const l = filtrar(); if (!l.length) return toast('Nenhum beneficiário.'); exportarSemZip(l); };
   $('#expCsv').onclick = async () => {
     const vis = await todos('visitas'), fotos = await todos('fotos'), mapa = Object.fromEntries(benefs.map(b=>[b.id,b]));
     const nf = {}; fotos.forEach(f => nf[f.visitaId]=(nf[f.visitaId]||0)+1);
@@ -508,81 +751,114 @@ async function telaConfig(){
   const persist = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
   tela.innerHTML = `
     <div class="card">
-      <div class="t" style="font-weight:700">Dados que vão no carimbo das fotos</div>
+      <div class="cab-t">Carimbo das fotos</div>
       <label>Nome do técnico</label><input id="tecnico" value="${esc(await getConfig('tecnico'))}">
       <label>Entidade</label><input id="entidade" value="${esc(await getConfig('entidade','Cooperativa Terra Livre'))}" placeholder="Cooperativa Terra Livre">
+      <label style="display:flex;align-items:center;gap:12px;font-size:15px;font-weight:400;color:var(--texto);margin-top:16px"><input type="checkbox" id="salvarGaleria" style="width:22px;height:22px;flex-shrink:0" ${(await getConfig('salvarGaleria','1'))!=='0'?'checked':''}> Salvar cópia das fotos na galeria</label>
       <button class="btn" id="salvarCfg">Salvar</button>
     </div>
     <div class="card">
-      <div class="t" style="font-weight:700">Importar beneficiários (planilha)</div>
-      <div class="sub">Arquivo .csv com as colunas: <b>nome; municipio; comunidade; projeto; telefone; documento</b> (a 1ª linha é o cabeçalho). No Excel: Salvar como → CSV.</div>
-      <button class="btn sec" id="importar">📥 Importar CSV</button>
-      <button class="btn sec" id="modelo">📄 Baixar modelo de planilha</button>
+      <div class="cab-t">Importar beneficiários</div>
+      <div class="sub">Planilha .csv com nome, município, comunidade, projeto, telefone e documento.</div>
+      <div class="linha"><button class="btn sec" id="importar">${ic('baixar',18)} Importar</button><button class="btn sec" id="modelo">${ic('arquivo',18)} Modelo</button></div>
     </div>
     <div class="card">
-      <div class="t" style="font-weight:700">Cópia de segurança</div>
-      <div class="sub">Os dados ficam guardados <b>neste celular</b>. Faça backup com frequência (ex.: toda semana) e guarde no Drive. O backup serve também para passar tudo para outro aparelho.</div>
-      <button class="btn" id="backup">💾 Fazer backup completo</button>
-      <button class="btn sec" id="restaurar">♻️ Restaurar backup</button>
-      <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido ✔' : ''}</div>
+      <div class="cab-t">Cópia de segurança</div>
+      <div class="sub">Os dados ficam só neste celular. Faça backup toda semana e guarde no Drive.</div>
+      <button class="btn" id="backup">${ic('escudo')} Fazer backup</button>
+      <button class="btn sec" id="restaurar">${ic('restaurar')} Restaurar</button>
+      <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATER Campo · v5</div>`;
-  $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); toast('Salvo!'); };
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v8</div>`;
+  $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
   $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra à Mesa;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };
   $('#arquivoCsv').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    let txt = await f.text(); txt = txt.replace(/^\ufeff/,'');
-    const linhas = txt.split(/\r?\n/).filter(l=>l.trim());
-    if (linhas.length<2) return toast('Planilha vazia.');
-    const sep = (linhas[0].match(/;/g)||[]).length >= (linhas[0].match(/,/g)||[]).length ? ';' : ',';
-    const parse = l => { const out=[]; let cur='', q=false; for (let i=0;i<l.length;i++){ const ch=l[i]; if (q){ if (ch==='"'&&l[i+1]==='"'){cur+='"';i++;} else if (ch==='"') q=false; else cur+=ch; } else if (ch==='"') q=true; else if (ch===sep){out.push(cur);cur='';} else cur+=ch; } out.push(cur); return out.map(s=>s.trim()); };
+    // O Excel em português salva "CSV" em Windows-1252; "CSV UTF-8" e Google Planilhas salvam em UTF-8.
+    const bytes = await f.arrayBuffer();
+    let txt; try { txt = new TextDecoder('utf-8', {fatal:true}).decode(bytes); } catch(_) { txt = new TextDecoder('windows-1252').decode(bytes); }
+    txt = txt.replace(/^\ufeff/,'');
+    const prim = txt.split(/\r?\n/)[0];
+    const sep = (prim.match(/;/g)||[]).length >= (prim.match(/,/g)||[]).length ? ';' : ',';
+    // lê o texto inteiro (aceita quebra de linha dentro de células entre aspas)
+    const linhas = []; { let lin=[], cur='', q=false;
+      for (let i=0;i<txt.length;i++){ const ch=txt[i];
+        if (q){ if (ch==='"'&&txt[i+1]==='"'){cur+='"';i++;} else if (ch==='"') q=false; else cur+=ch; }
+        else if (ch==='"') q=true; else if (ch===sep){lin.push(cur);cur='';}
+        else if (ch==='\n'||ch==='\r'){ if (ch==='\r'&&txt[i+1]==='\n') i++; lin.push(cur); linhas.push(lin); lin=[]; cur=''; }
+        else cur+=ch; }
+      lin.push(cur); linhas.push(lin); }
+    const tabela = linhas.map(l => l.map(x=>x.trim())).filter(l => l.some(Boolean));
+    if (tabela.length<2) return toast('Planilha vazia.');
     const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
-    const cab = parse(linhas[0]).map(norm);
+    const cab = tabela[0].map(norm);
     const col = nome => cab.findIndex(c => c.startsWith(nome));
     const iN=col('nome'), iM=col('municip'), iC=col('comunid'), iT=col('telef'), iD=col('doc'), iP=Math.max(col('projet'),col('progr'));
     if (iN<0) return toast('Não achei a coluna "nome" no cabeçalho.');
     const existentes = new Set((await todos('beneficiarios')).map(b => norm(b.nome)+'|'+norm(b.comunidade||'')));
     let n=0, rep=0;
-    for (const l of linhas.slice(1)){
-      const c = parse(l); const nome = c[iN]; if (!nome) continue;
+    for (const c of tabela.slice(1)){
+      const nome = c[iN]; if (!nome) continue;
       const b = {id:uid(), nome, municipio:iM>=0?c[iM]||'':'', comunidade:iC>=0?c[iC]||'':'', programa:iP>=0?c[iP]||'':'', telefone:iT>=0?c[iT]||'':'', documento:iD>=0?c[iD]||'':'', obs:'', criadoEm:Date.now()};
       const k = norm(b.nome)+'|'+norm(b.comunidade); if (existentes.has(k)) { rep++; continue; }
       existentes.add(k); await salvar('beneficiarios', b); n++;
     }
     toast(`${n} beneficiário(s) importado(s)${rep?` · ${rep} já existiam`:''}.`, 4000);
   };
+  // Backup em partes de até ~150 MB: com muitas fotos, um .zip único estoura a memória de celulares simples.
+  const LIMITE_PARTE = 150*1048576;
   $('#backup').onclick = async () => {
-    const fim = carregando('Gerando backup…');
+    let fim = carregando('Gerando backup…');
     try {
-      const zip = new JSZip(); const fotos = await todos('fotos');
-      const meta = { versao:1, criado:Date.now(), beneficiarios: await todos('beneficiarios'), visitas: await todos('visitas'),
-        config: await todos('config'), fotos: fotos.map(({blob,mini,...r})=>r) };
-      zip.file('backup.json', JSON.stringify(meta));
-      fotos.forEach(f => { zip.file(`fotos/${f.id}.jpg`, f.blob); if (f.mini) zip.file(`mini/${f.id}.jpg`, f.mini); });
-      const blob = await zip.generateAsync({type:'blob'}); fim();
+      const fotos = (await todos('fotos')).sort((a,c)=>a.data-c.data);
+      const base = { versao:1, criado:Date.now(), beneficiarios: await todos('beneficiarios'), visitas: await todos('visitas'), config: await todos('config') };
+      const partes = [[]]; let tam = 0;
+      for (const f of fotos){
+        const t = (f.blob?.size||0) + (f.mini?.size||0);
+        if (tam + t > LIMITE_PARTE && partes[partes.length-1].length){ partes.push([]); tam = 0; }
+        partes[partes.length-1].push(f); tam += t;
+      }
+      const n = partes.length, dia = dataISO(Date.now());
+      for (let i=0;i<n;i++){
+        if (i>0) fim = carregando(`Gerando backup… parte ${i+1} de ${n}`);
+        const zip = new JSZip();
+        // toda parte leva os cadastros e as visitas; as fotos são divididas entre as partes
+        zip.file('backup.json', JSON.stringify({...base, parte:i+1, partes:n, fotos: partes[i].map(({blob,mini,...r})=>r)}));
+        partes[i].forEach(f => { zip.file(`fotos/${f.id}.jpg`, f.blob); if (f.mini) zip.file(`mini/${f.id}.jpg`, f.mini); });
+        let blob = await zip.generateAsync({type:'blob'}); fim();
+        const nome = n>1 ? `backup_ATER_${dia}_parte${i+1}de${n}.zip` : `backup_ATER_${dia}.zip`;
+        if (n>1) await esperarToque(`Backup dividido em ${n} partes (muitas fotos).\nGuarde TODAS as partes no Drive.`, `Salvar parte ${i+1} de ${n}`);
+        await entregar(blob, nome); blob = null;
+      }
       await setConfig('ultimoBackup', Date.now());
-      await entregar(blob, `backup_ATER_${dataISO(Date.now())}.zip`);
     } catch(e){ fim(); console.error(e); toast('Erro no backup.'); }
   };
   $('#restaurar').onclick = () => { $('#arquivoBackup').value=''; $('#arquivoBackup').click(); };
   $('#arquivoBackup').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
-    if (!confirm('Restaurar este backup? Registros com o mesmo código serão substituídos; os demais dados do aparelho são mantidos.')) return;
+    const arquivos = [...e.target.files]; if (!arquivos.length) return;
+    if (!confirm(`Restaurar ${arquivos.length>1 ? `estes ${arquivos.length} arquivos de backup` : 'este backup'}? Registros com o mesmo código serão substituídos; os demais dados do aparelho são mantidos.`)) return;
     const fim = carregando('Restaurando…');
-    try {
-      const zip = await JSZip.loadAsync(f); const meta = JSON.parse(await zip.file('backup.json').async('string'));
-      for (const b of meta.beneficiarios) await salvar('beneficiarios', b);
-      for (const v of meta.visitas) await salvar('visitas', v);
-      for (const c of meta.config||[]) if (c.chave!=='ultimoBackup') await salvar('config', c);
-      for (const r of meta.fotos){
-        const fb = zip.file(`fotos/${r.id}.jpg`); if (!fb) continue;
-        const blob = new Blob([await fb.async('arraybuffer')], {type:'image/jpeg'});
-        const mf = zip.file(`mini/${r.id}.jpg`); const mini = mf ? new Blob([await mf.async('arraybuffer')], {type:'image/jpeg'}) : null;
-        await salvar('fotos', {...r, blob, mini});
-      }
-      fim(); toast(`Restaurado: ${meta.beneficiarios.length} beneficiários, ${meta.visitas.length} visitas, ${meta.fotos.length} fotos.`, 4000);
-    } catch(err){ fim(); console.error(err); toast('Arquivo de backup inválido.'); }
+    let nB=0, nV=0, nF=0, partes=0, erros=0;
+    for (const f of arquivos){
+      try {
+        const zip = await JSZip.loadAsync(f); const meta = JSON.parse(await zip.file('backup.json').async('string'));
+        for (const b of meta.beneficiarios) await salvar('beneficiarios', b);
+        for (const v of meta.visitas) await salvar('visitas', v);
+        for (const c of meta.config||[]) if (c.chave!=='ultimoBackup') await salvar('config', c);
+        for (const r of meta.fotos){
+          const fb = zip.file(`fotos/${r.id}.jpg`); if (!fb) continue;
+          const blob = new Blob([await fb.async('arraybuffer')], {type:'image/jpeg'});
+          const mf = zip.file(`mini/${r.id}.jpg`); const mini = mf ? new Blob([await mf.async('arraybuffer')], {type:'image/jpeg'}) : null;
+          await salvar('fotos', {...r, blob, mini}); nF++;
+        }
+        nB = Math.max(nB, meta.beneficiarios.length); nV = Math.max(nV, meta.visitas.length);
+        partes = Math.max(partes, meta.partes||1);
+      } catch(err){ console.error(err); erros++; }
+    }
+    fim();
+    if (erros === arquivos.length) return toast('Arquivo de backup inválido.');
+    toast(`Restaurado: ${nB} beneficiários, ${nV} visitas, ${nF} fotos.${erros ? ` ${erros} arquivo(s) inválido(s).` : ''}${partes>arquivos.length ? ` Atenção: o backup tem ${partes} partes; restaure as que faltam.` : ''}`, 6000);
   };
 }
 
@@ -593,7 +869,7 @@ async function telaConfig(){
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
   raiz(telaLista);
   const ult = await getConfig('ultimoBackup', 0), nV = (await todos('visitas')).length;
-  if (nV && Date.now() - ult > 7*86400000) setTimeout(()=>toast('💾 Lembrete: faça um backup (Configurações).', 4000), 1500);
+  if (nV && Date.now() - ult > 7*86400000) setTimeout(()=>toast('Lembrete: faça um backup em Configurações.', 4000), 1500);
 })();
 </script>
 </body>
