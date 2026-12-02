@@ -4,8 +4,9 @@ App de celular (PWA) para **registro de visitas técnicas de ATER** da Cooperati
 
 ## O que o app faz
 - Cadastro de beneficiários: nome, município, comunidade, projeto, telefone, documento e observações. Aceita importação por CSV.
+- Câmera do próprio app (`abrirCameraApp`, getUserMedia): mostra a imagem ao vivo já com o carimbo por cima (`linhasCarimbo` + `desenharCarimbo`, os mesmos da foto salva). Se a câmera do app falhar, cai na câmera do celular (`<input capture>`).
 - Visita técnica: tira fotos com GPS e **carimba na imagem** o beneficiário, a comunidade, o município, as coordenadas em graus/minutos/segundos com a precisão (±m), o projeto, a entidade, a data/hora e o técnico. O texto vai em branco com contorno escuro, **sem faixa de fundo**.
-- Tela de beneficiários em níveis: Entidade → Projeto → Município → Comunidade → beneficiários (a busca procura em tudo abaixo do nível atual).
+- Tela de beneficiários em níveis: Início (título ATERPH) → Cooperativa (Entidade de Configurações) → Projeto → Município → Comunidade → beneficiários (a busca procura em tudo abaixo do nível atual).
 - Cada foto carimbada também é baixada para a pasta Download do celular (aparece na galeria); pode ser desligado em Configurações (`salvarGaleria`).
 - Exportação em pastas `Entidade/Projeto_X/Município/Comunidade/Beneficiário/`, em .zip ou sem compactar (no computador grava as pastas numa pasta escolhida; no celular manda fotos e relatórios soltos, com o caminho no nome do arquivo) (nomes repetidos no mesmo lugar ganham `_2`, `_3`…). Em cada beneficiário: fotos, `relatorio.txt` por visita, `ficha.html` e `pontos.kml`.
 - Fotos da galeria usam o GPS e a data gravados na própria foto (EXIF); o GPS atual do aparelho só entra se o técnico confirmar que está na propriedade.

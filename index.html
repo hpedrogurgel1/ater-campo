@@ -78,6 +78,25 @@
   .foto-grande{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:30;display:flex;align-items:center;justify-content:center}
   .foto-grande img{max-width:100%;max-height:100%}
   .carregando{position:fixed;inset:0;background:rgba(246,246,243,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:40;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--verde2)}
+  .camera{position:fixed;inset:0;z-index:35;background:#000;color:#fff;display:flex;flex-direction:column}
+  .cam-topo{display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top))}
+  .cam-bt{width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .cam-info{font-size:13px;opacity:.75}
+  .cam-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .cam-quadro{position:relative;overflow:hidden}
+  .cam-quadro video,.cam-quadro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .cam-quadro video{object-fit:fill}
+  .cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  .cam-flash.ativo{animation:flash .25s ease-out}
+  @keyframes flash{from{opacity:.8}to{opacity:0}}
+  .cam-base{display:flex;align-items:center;justify-content:space-between;padding:20px 32px calc(24px + env(safe-area-inset-bottom))}
+  .cam-disparo{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.2);padding:0;transition:transform .1s,opacity .15s}
+  .cam-disparo:active{transform:scale(.92)}
+  .camera.salvando .cam-disparo{opacity:.45}
+  .cam-mini,.cam-lado{width:52px;height:52px}
+  .cam-mini{border-radius:12px;border:2px solid rgba(255,255,255,.7);background:#222 center/cover no-repeat;position:relative;padding:0;color:#fff;font-size:11px}
+  .cam-mini span{position:absolute;top:-8px;right:-8px;background:var(--verde);border-radius:999px;font-size:12px;font-weight:700;min-width:22px;height:22px;padding:0 6px;display:flex;align-items:center;justify-content:center}
+  .cam-mini span:empty{display:none}
   .hidden{display:none!important}
 </style>
 </head>
@@ -209,6 +228,8 @@ function iniciarGPS(){
   }, e => { gpsErro = e.code===1 ? 'Permissão de localização negada. Libere nas configurações do navegador.' : 'Procurando sinal de GPS…'; atualizarGPS(); },
   {enableHighAccuracy:true, maximumAge:5000, timeout:30000});
 }
+// posição recente do aparelho (até 2 min) ou null
+const gpsAgora = () => (gpsAtual && Date.now()-gpsAtual.t < 120000) ? {lat:gpsAtual.lat, lng:gpsAtual.lng, prec:gpsAtual.prec, fonte:'aparelho'} : null;
 function pararGPS(){ if (gpsWatch!==null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch=null; } }
 function atualizarGPS(){
   const el = $('#gpsStatus'); if (!el) return;
@@ -265,33 +286,42 @@ function lerTiff(dv, t){
 
 /* ================== CARIMBO NA FOTO ================== */
 const precTxt = p => p!=null ? ` (±${p} m)` : '';
-// gps = {lat, lng, prec, fonte} ou null; quando = data/hora da foto (ms)
-async function carimbarFoto(arquivo, benef, gps, quando){
-  const url = URL.createObjectURL(arquivo);
-  const img = await new Promise((res, rej) => { const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
-  const MAX = 2048; let w = img.naturalWidth, h = img.naturalHeight;
-  const esc_ = Math.min(1, MAX/Math.max(w,h)); w = Math.round(w*esc_); h = Math.round(h*esc_);
-  const tecnico = await getConfig('tecnico'), entidade = await getConfig('entidade','Cooperativa Terra Livre');
-  const agora = new Date(quando || Date.now());
-  const linhas = [
+const dadosCarimbo = async () => ({tecnico: await getConfig('tecnico'), entidade: await getConfig('entidade','Cooperativa Terra Livre')});
+// as linhas do carimbo (as mesmas na prévia da câmera e na foto salva)
+function linhasCarimbo(benef, gps, agora, cfg, aoVivo=false){
+  return [
     `Beneficiário: ${benef.nome}`,
     `Comunidade: ${benef.comunidade || '—'} | Município: ${benef.municipio || '—'}`,
-    gps ? `Lat: ${gms(gps.lat,'lat')}  Long: ${gms(gps.lng,'lng')}${gps.prec!=null ? `  (±${gps.prec} m)` : '  (GPS da foto)'}` : 'Sem coordenadas GPS',
-    (benef.programa || entidade) ? [benef.programa ? 'Projeto '+benef.programa : '', entidade].filter(Boolean).join(' – ') : null,
-    `${dataBR(agora)} ${horaBR(agora)}${tecnico ? ' | Técnico: '+tecnico : ''}`
+    gps ? `Lat: ${gms(gps.lat,'lat')}  Long: ${gms(gps.lng,'lng')}${gps.prec!=null ? `  (±${gps.prec} m)` : '  (GPS da foto)'}` : (aoVivo ? 'Procurando sinal de GPS…' : 'Sem coordenadas GPS'),
+    (benef.programa || cfg.entidade) ? [benef.programa ? 'Projeto '+benef.programa : '', cfg.entidade].filter(Boolean).join(' – ') : null,
+    `${dataBR(agora)} ${horaBR(agora)}:${pad(agora.getSeconds())}${cfg.tecnico ? ' | Técnico: '+cfg.tecnico : ''}`
   ].filter(Boolean);
+}
+// texto branco com contorno escuro, sem faixa de fundo (legível em qualquer foto), no rodapé da imagem w×h
+function desenharCarimbo(g, w, h, linhas){
   const fs = Math.max(16, Math.round(w/42)), lh = Math.round(fs*1.35), padd = Math.round(fs*0.7);
   const faixa = linhas.length*lh + padd*2;
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  g.drawImage(img, 0, 0, w, h);
-  // texto branco com contorno escuro, sem faixa de fundo (legível em qualquer foto)
+  g.save();
   g.font = `700 ${fs}px system-ui, sans-serif`; g.textBaseline = 'top'; g.lineJoin = 'round';
   g.lineWidth = Math.max(3, fs/5); g.strokeStyle = 'rgba(0,0,0,0.85)'; g.fillStyle = '#fff';
   g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = fs/4;
   linhas.forEach((l,i) => { const y = h-faixa+padd+i*lh; g.strokeText(l, padd, y, w-padd*2); });
   g.shadowBlur = 0;
   linhas.forEach((l,i) => { const y = h-faixa+padd+i*lh; g.fillText(l, padd, y, w-padd*2); });
+  g.restore();
+}
+// gps = {lat, lng, prec, fonte} ou null; quando = data/hora da foto (ms)
+async function carimbarFoto(arquivo, benef, gps, quando){
+  const url = URL.createObjectURL(arquivo);
+  const img = await new Promise((res, rej) => { const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+  const MAX = 2048; let w = img.naturalWidth, h = img.naturalHeight;
+  const esc_ = Math.min(1, MAX/Math.max(w,h)); w = Math.round(w*esc_); h = Math.round(h*esc_);
+  const cfg = await dadosCarimbo();
+  const agora = new Date(quando || Date.now());
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0, w, h);
+  desenharCarimbo(g, w, h, linhasCarimbo(benef, gps, agora, cfg));
   URL.revokeObjectURL(url);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
   // miniatura para a tela
@@ -299,6 +329,71 @@ async function carimbarFoto(arquivo, benef, gps, quando){
   ct.getContext('2d').drawImage(c, 0, 0, tw, th);
   const mini = await new Promise(r => ct.toBlob(r, 'image/jpeg', 0.7));
   return {blob, mini, data: agora.getTime()};
+}
+
+/* ================== CÂMERA DO APP (carimbo ao vivo) ================== */
+// Mostra a imagem da câmera com o carimbo por cima, exatamente como a foto vai sair.
+// aoCapturar(blob, quando, gps) salva a foto e devolve {mini} (ou null se o técnico cancelar).
+async function abrirCameraApp(benef, aoCapturar){
+  const cfg = await dadosCarimbo();
+  const el = document.createElement('div'); el.className = 'camera';
+  el.innerHTML = `
+    <div class="cam-topo"><button class="cam-bt" data-fechar aria-label="Fechar câmera">${ic('fechar',22)}</button><span class="cam-info">A foto sai exatamente como aparece aqui</span></div>
+    <div class="cam-area"><div class="cam-quadro"><video playsinline muted autoplay></video><canvas></canvas><div class="cam-flash"></div></div></div>
+    <div class="cam-base"><button class="cam-mini" data-fechar aria-label="Concluir"><span></span></button><button class="cam-disparo" aria-label="Tirar foto"></button><div class="cam-lado"></div></div>`;
+  document.body.appendChild(el);
+  const video = el.querySelector('video'), cv = el.querySelector('canvas'), quadro = el.querySelector('.cam-quadro'), area = el.querySelector('.cam-area');
+  const mini = el.querySelector('.cam-mini'), contador = mini.querySelector('span');
+  let stream = null, timer = null, ocupado = false, n = 0, urlMini = null;
+  const desenhar = () => {
+    if (!cv.width) return;
+    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+    desenharCarimbo(g, cv.width, cv.height, linhasCarimbo(benef, gpsAgora(), new Date(), cfg, true));
+  };
+  const ajustar = () => {
+    const W = video.videoWidth, H = video.videoHeight; if (!W) return;
+    const a = area.getBoundingClientRect(); let w = a.width, h = w*H/W;
+    if (h > a.height){ h = a.height; w = h*W/H; }
+    quadro.style.width = w+'px'; quadro.style.height = h+'px';
+    if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+    desenhar();
+  };
+  const aoOcultar = () => { if (document.visibilityState === 'hidden') fechar(); };
+  const fechar = () => {
+    clearInterval(timer); stream?.getTracks().forEach(t => t.stop());
+    removeEventListener('resize', ajustar); document.removeEventListener('visibilitychange', aoOcultar);
+    if (urlMini) URL.revokeObjectURL(urlMini);
+    el.remove(); limpezas = limpezas.filter(f => f !== fechar);
+  };
+  limpezas.push(fechar);
+  el.querySelectorAll('[data-fechar]').forEach(b => b.onclick = fechar);
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:2560}, height:{ideal:2560}}});
+  } catch(e){ fechar(); throw e; }
+  video.srcObject = stream;
+  await new Promise(r => video.readyState >= 1 ? r() : (video.onloadedmetadata = r));
+  await video.play().catch(() => {});
+  addEventListener('resize', ajustar); document.addEventListener('visibilitychange', aoOcultar);
+  video.addEventListener('resize', ajustar);   // a câmera pode trocar a resolução ao girar o celular
+  ajustar(); timer = setInterval(desenhar, 500);
+  el.querySelector('.cam-disparo').onclick = async () => {
+    if (ocupado || !video.videoWidth) return;
+    ocupado = true; el.classList.add('salvando');
+    const quando = Date.now(), gps = gpsAgora();
+    const W = video.videoWidth, H = video.videoHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+    c.getContext('2d').drawImage(video, 0, 0, W, H);
+    const fl = el.querySelector('.cam-flash'); fl.classList.remove('ativo'); void fl.offsetWidth; fl.classList.add('ativo');
+    try {
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+      const r = await aoCapturar(blob, quando, gps);
+      if (r?.mini){
+        n++; contador.textContent = n;
+        if (urlMini) URL.revokeObjectURL(urlMini);
+        urlMini = URL.createObjectURL(r.mini); mini.style.backgroundImage = `url("${urlMini}")`;
+      }
+    } catch(e){ console.error(e); alert('Erro ao salvar a foto.'); }
+    ocupado = false; el.classList.remove('salvando');
+  };
 }
 
 /* ================== NAVEGAÇÃO ================== */
@@ -339,14 +434,15 @@ async function telaLista(nivel = {}){
   const todosB = (await todos('beneficiarios')).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const visitas = await todos('visitas');
   const nVis = {}; visitas.forEach(v => nVis[v.benefId] = (nVis[v.benefId]||0)+1);
-  const temP = 'programa' in nivel, temM = 'municipio' in nivel, temC = 'comunidade' in nivel;
+  // níveis: 0 início › 1 cooperativa › 2 projeto › 3 município › 4 comunidade (beneficiários)
+  const temP = 'programa' in nivel, temM = 'municipio' in nivel, temC = 'comunidade' in nivel, temE = 'entidade' in nivel || temP;
   // beneficiários dentro do nível atual
   const lista = todosB.filter(b => (!temP || (b.programa||'')===nivel.programa) && (!temM || (b.municipio||'')===nivel.municipio) && (!temC || (b.comunidade||'')===nivel.comunidade));
-  const prof = temC ? 3 : temM ? 2 : temP ? 1 : 0;
-  const campoGrupo = ['programa','municipio','comunidade'][prof];
+  const prof = temC ? 4 : temM ? 3 : temP ? 2 : temE ? 1 : 0;
+  const campoGrupo = [null,'programa','municipio','comunidade'][prof];
   const rotulo = v => campoGrupo==='programa' ? rotuloProjeto(v) : (v || (campoGrupo==='municipio' ? 'Sem município' : 'Sem comunidade'));
-  const trilha = [entidade, temP && rotuloProjeto(nivel.programa), temM && (nivel.municipio||'Sem município'), temC && (nivel.comunidade||'Sem comunidade')].filter(Boolean);
-  titulo(prof ? trilha[trilha.length-1] : entidade);
+  const trilha = [temE && entidade, temP && rotuloProjeto(nivel.programa), temM && (nivel.municipio||'Sem município'), temC && (nivel.comunidade||'Sem comunidade')].filter(Boolean);
+  titulo(prof ? trilha[trilha.length-1] : 'ATERPH');
   tela.innerHTML = `
     ${prof ? `<div class="trilha-linha"><div class="trilha">${trilha.slice(0,-1).map(esc).join(' › ')}</div><button class="lnk" id="renomear">${ic('editar',14)} Renomear</button></div>` : ''}
     <div class="busca">${ic('busca',18)}<input id="busca" type="search" placeholder="Buscar nome ou comunidade" value="${esc(filtroTexto)}"></div>
@@ -364,16 +460,26 @@ async function telaLista(nivel = {}){
   const desenhar = () => {
     const q = filtroTexto.toLowerCase().trim();
     let html;
-    if (q || prof===3){
+    if (q || prof===4){
       const f = lista.filter(b => !q || [b.nome,b.comunidade,b.municipio,b.programa].join(' ').toLowerCase().includes(q));
       html = f.length ? f.map(cartaoB).join('') : `<div class="vazio">${todosB.length ? 'Nenhum beneficiário aqui.' : 'Nenhum beneficiário cadastrado ainda.<br><br>Toque no <b>+</b> para cadastrar, ou importe uma planilha CSV em <b>Configurações</b>.'}</div>`;
+    } else if (prof===0){
+      // início: a cooperativa é o grupo de cima de tudo
+      const nProj = new Set(lista.map(b=>b.programa||'')).size, nv = visitas.length;
+      html = `
+      <div class="item grupo" data-k="">
+        <div class="av">${ic('pessoas')}</div>
+        <div style="flex:1;min-width:0"><div class="t">${esc(entidade)}</div>
+          <div class="sub">${lista.length ? `${nProj} projeto${nProj===1?'':'s'} · ${lista.length} beneficiário${lista.length===1?'':'s'} · ${nv} visita${nv===1?'':'s'}` : 'Nenhum beneficiário ainda'}</div></div>
+        <span class="seta">${ic('seta',18)}</span>
+      </div>`;
     } else {
       const grupos = {};
       lista.forEach(b => { const k = b[campoGrupo]||''; (grupos[k] = grupos[k] || []).push(b); });
       const chaves = Object.keys(grupos).sort((a,b)=> (a===''?1:0)-(b===''?1:0) || a.localeCompare(b,'pt-BR'));
       html = chaves.length ? chaves.map(k => { const g = grupos[k], nv = g.reduce((s,b)=>s+(nVis[b.id]||0),0); return `
       <div class="item grupo" data-k="${esc(k)}">
-        <div class="av">${ic(['folha','pino','casa'][prof])}</div>
+        <div class="av">${ic(['','folha','pino','casa'][prof])}</div>
         <div style="flex:1;min-width:0"><div class="t">${esc(rotulo(k))}</div>
           <div class="sub">${g.length} beneficiário${g.length===1?'':'s'} · ${nv} visita${nv===1?'':'s'}</div></div>
         <span class="seta">${ic('seta',18)}</span>
@@ -382,14 +488,23 @@ async function telaLista(nivel = {}){
     }
     $('#lista').innerHTML = html;
     document.querySelectorAll('#lista .item[data-id]').forEach(el => el.onclick = () => ir(telaBenef, el.dataset.id));
-    document.querySelectorAll('#lista .grupo').forEach(el => el.onclick = () => ir(telaLista, {...nivel, [campoGrupo]: el.dataset.k}));
+    document.querySelectorAll('#lista .grupo').forEach(el => el.onclick = () => ir(telaLista, prof===0 ? {entidade} : {...nivel, [campoGrupo]: el.dataset.k}));
   };
   desenhar();
   $('#busca').oninput = e => { filtroTexto = e.target.value; desenhar(); };
   $('#novo').onclick = () => ir(telaFormBenef, null, nivel);
-  // Renomear o projeto, o município ou a comunidade em que você está (vale para todos os beneficiários deste grupo)
+  // Renomear a cooperativa, o projeto, o município ou a comunidade em que você está (vale para todos os beneficiários deste grupo)
   if (prof) $('#renomear').onclick = async () => {
-    const campo = temC ? 'comunidade' : temM ? 'municipio' : 'programa';
+    const campo = temC ? 'comunidade' : temM ? 'municipio' : temP ? 'programa' : 'entidade';
+    if (campo === 'entidade'){
+      // a cooperativa é a "Entidade" de Configurações: vai no carimbo das fotos e na primeira pasta da exportação
+      let novo = prompt('Nome da cooperativa (vai no carimbo das fotos e nas pastas exportadas):', entidade);
+      if (novo == null) return;
+      novo = novo.trim().replace(/\s+/g, ' ');
+      if (!novo) return toast('O nome não pode ficar vazio.');
+      await setConfig('entidade', novo); toast('Renomeado.');
+      pilha[pilha.length-1] = [telaLista, [{...nivel, entidade: novo}]]; return render();
+    }
     const atual = nivel[campo];
     const pergunta = {programa:'Nome do projeto (o app escreve "Projeto" antes):', municipio:'Nome do município:', comunidade:'Nome da comunidade:'}[campo];
     let novo = prompt(`${pergunta}
@@ -497,6 +612,7 @@ Isso não pode ser desfeito: se tiver dúvida, faça um backup antes.`)) return;
 }
 
 /* ================== TELA: VISITA (fotos + anotações) ================== */
+let usarCameraDoCelular = false;   // vira true se a câmera do app falhar neste aparelho
 async function telaVisita(id){
   const v = await pegar('visitas', id); if (!v) return voltar();
   const b = await pegar('beneficiarios', v.benefId);
@@ -555,7 +671,7 @@ async function telaVisita(id){
     $('#fotos').querySelectorAll('.x').forEach(x => x.onclick = async e => { e.stopPropagation(); if (confirm('Excluir esta foto?')) { await apagar('fotos', x.dataset.id); desenharFotos(); } });
   };
   desenharFotos();
-  const gpsRecente = () => (gpsAtual && Date.now()-gpsAtual.t < 120000) ? {lat:gpsAtual.lat, lng:gpsAtual.lng, prec:gpsAtual.prec, fonte:'aparelho'} : null;
+  const gpsRecente = gpsAgora;
   // Câmera: a foto é de agora, então vale o GPS atual do aparelho.
   const daCamera = async files => {
     if (!files.length) return;
@@ -582,14 +698,17 @@ async function telaVisita(id){
     }
     await processar(itens);
   };
-  const processar = async itens => {
-    const fim = carregando('Salvando foto…');
+  // naCamera: veio da câmera do app (sem tela de "Salvando…" e sem aviso, para tirar a próxima logo)
+  const processar = async (itens, naCamera = false) => {
+    const fim = naCamera ? () => {} : carregando('Salvando foto…');
+    const resultados = [];
     const naGaleria = (await getConfig('salvarGaleria','1')) !== '0';
     try {
       for (const {file, gps, quando, origem} of itens){
         const r = await carimbarFoto(file, b, gps, quando);
         if (naGaleria) baixar(r.blob, nomeFotoGaleria(b, r.data));
         await salvar('fotos', {id:uid(), visitaId:id, benefId:v.benefId, blob:r.blob, mini:r.mini, data:r.data, lat:gps?.lat??null, lng:gps?.lng??null, prec:gps?.prec??null, gpsFonte:gps?.fonte??null, origem});
+        resultados.push(r);
       }
       const atual = await coletar();
       const comGps = itens.find(i => i.gps);
@@ -597,11 +716,31 @@ async function telaVisita(id){
         if (comGps && atual.lat==null){ atual.lat=comGps.gps.lat; atual.lng=comGps.gps.lng; atual.prec=comGps.gps.prec; }
         await salvar('visitas', atual);
       }
-      toast(itens.length>1 ? `${itens.length} fotos salvas` : 'Foto salva');
-    } catch(err){ console.error(err); toast('Erro ao salvar a foto.'); }
+      if (!naCamera) toast(itens.length>1 ? `${itens.length} fotos salvas` : 'Foto salva');
+    } catch(err){ console.error(err); if (naCamera) throw err; toast('Erro ao salvar a foto.'); }
     fim(); desenharFotos();
+    return resultados;
   };
-  $('#tirar').onclick = () => { $('#camera').value=''; $('#camera').onchange = e => daCamera([...e.target.files]); $('#camera').click(); };
+  const cameraDoCelular = () => { $('#camera').value=''; $('#camera').onchange = e => daCamera([...e.target.files]); $('#camera').click(); };
+  let semGpsOk = false;
+  $('#tirar').onclick = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || usarCameraDoCelular) return cameraDoCelular();
+    try {
+      await abrirCameraApp(b, async (blob, quando, gps) => {
+        if (!gps && !semGpsOk){
+          if (!confirm('Ainda sem sinal de GPS. Salvar esta foto sem coordenadas?')) return null;
+          semGpsOk = true;   // não pergunta de novo nesta visita
+        }
+        const [r] = await processar([{file: blob, gps, quando, origem:'camera'}], true);
+        return r;
+      });
+    } catch(e){
+      // câmera bloqueada ou indisponível: usa a câmera do próprio celular (carimbo depois da foto)
+      console.warn(e); usarCameraDoCelular = true;
+      toast(e.name === 'NotAllowedError' ? 'Câmera bloqueada para o app. Usando a câmera do celular.' : 'Não deu para abrir a câmera do app. Usando a câmera do celular.', 4000);
+      cameraDoCelular();
+    }
+  };
   $('#daGaleria').onclick = () => { $('#galeria').value=''; $('#galeria').onchange = e => daGaleria([...e.target.files]); $('#galeria').click(); };
   $('#salvarVisita').onclick = async () => { await salvarAgora(); aoSair = null; toast('Visita salva'); voltar(); };
   $('#excluirVisita').onclick = async () => {
@@ -683,7 +822,7 @@ function baixar(blob, nome){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 10000);
 }
-const nomeFotoGaleria = (b, quando) => { const d = new Date(quando); return `${nomePasta(b.municipio)}_${nomePasta(b.comunidade)}_${nomePasta(b.nome)}_${dataISO(d)}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`; };
+const nomeFotoGaleria = (b, quando) => { const d = new Date(quando); return `${nomePasta(b.municipio)}_${nomePasta(b.comunidade)}_${nomePasta(b.nome)}_${dataISO(d)}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}_${String(d.getMilliseconds()).padStart(3,'0')}.jpg`; };
 async function entregar(blob, nome){
   const file = new File([blob], nome, {type: blob.type || 'application/zip'});
   if (navigator.canShare && navigator.canShare({files:[file]})){
@@ -811,7 +950,7 @@ async function telaConfig(){
       <button class="btn sec" id="restaurar">${ic('restaurar')} Restaurar</button>
       <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v9</div>`;
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v10</div>`;
   $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
   $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra a Mesa - Terra Livre;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };

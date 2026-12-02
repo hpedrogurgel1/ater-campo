@@ -1,4 +1,4 @@
-const CACHE = 'ater-campo-v9';
+const CACHE = 'ater-campo-v10';
 const FILES = ['./', './index.html', './manifest.json', './jszip.min.js', './icon-192.png', './icon-512.png'];
 const ESPERA_REDE = 3000; // com sinal fraco, depois de 3 s usa a cópia guardada
 
