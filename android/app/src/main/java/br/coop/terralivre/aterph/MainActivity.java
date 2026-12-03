@@ -119,9 +119,16 @@ public class MainActivity extends Activity {
                 if (retornoArquivo != null) retornoArquivo.onReceiveValue(null);
                 retornoArquivo = cb;
                 try {
-                    Intent i = params.createIntent();
+                    // Não usa params.createIntent(): ele passa ".csv"/".zip" como se fosse tipo de arquivo
+                    // e o seletor do Android não deixa escolher nada. Imagens filtram por image/*; o resto aceita tudo
+                    // (planilha CSV e backup .zip chegam com tipos variados conforme o app de origem).
+                    boolean soImagem = true;
+                    for (String t : params.getAcceptTypes()) if (t == null || !t.trim().startsWith("image/")) soImagem = false;
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType(soImagem ? "image/*" : "*/*");
                     if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                    startActivityForResult(i, PEDIDO_ARQUIVO);
+                    startActivityForResult(Intent.createChooser(i, "Escolher arquivo"), PEDIDO_ARQUIVO);
                 } catch (Exception e) {
                     retornoArquivo = null;
                     return false;
