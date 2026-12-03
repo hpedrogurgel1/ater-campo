@@ -2,8 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
-// A chave de assinatura NÃO fica no repositório (que é público).
-// Ela é lida de android/chave.properties (ignorado pelo git), que aponta para o arquivo .jks.
+// A chave de assinatura NÃƒO fica no repositÃ³rio (que Ã© pÃºblico).
+// Ela Ã© lida de android/chave.properties (ignorado pelo git), que aponta para o arquivo .jks.
 def chaveProps = new Properties()
 def arqChave = rootProject.file('chave.properties')
 if (arqChave.exists()) arqChave.withInputStream { chaveProps.load(it) }
@@ -16,8 +16,8 @@ android {
         applicationId 'br.coop.terralivre.aterph'
         minSdk 24
         targetSdk 34
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
     }
 
     signingConfigs {

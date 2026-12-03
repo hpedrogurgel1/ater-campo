@@ -194,6 +194,12 @@ const iniciais = n => String(n||'?').trim().split(/\s+/).filter(Boolean).slice(0
 // o app mostra "Projeto " + nome: este fica "Projeto Da Terra a Mesa - Terra Livre"
 const PROJETO_PADRAO = 'Da Terra a Mesa - Terra Livre';
 const PROGRAMAS = [PROJETO_PADRAO,'PNCF','PAT','Outro'];
+// tira o "Projeto " da frente e corrige os nomes antigos do projeto (Da Terra à Mesa, Da Terra a Mesa…)
+function normProjeto(p){
+  const s = String(p ?? '').trim().replace(/\s+/g,' ').replace(/^projeto\s+/i, '');
+  const chave = s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+  return chave.startsWith('daterraamesa') ? PROJETO_PADRAO : s;
+}
 const coord = (v, n=6) => (v==null ? '—' : Number(v).toFixed(n));
 // graus, minutos e segundos: 5°47'24,0" S
 function gms(v, eixo){
@@ -230,6 +236,14 @@ function iniciarGPS(){
 }
 // posição recente do aparelho (até 2 min) ou null
 const gpsAgora = () => (gpsAtual && Date.now()-gpsAtual.t < 120000) ? {lat:gpsAtual.lat, lng:gpsAtual.lng, prec:gpsAtual.prec, fonte:'aparelho'} : null;
+// força uma leitura nova do GPS (o iPhone pode ficar sem mandar posição quando a pessoa está parada)
+function refrescarGPS(){
+  if (!('geolocation' in navigator)) return;
+  navigator.geolocation.getCurrentPosition(p => {
+    gpsAtual = {lat:p.coords.latitude, lng:p.coords.longitude, prec:Math.round(p.coords.accuracy), alt:p.coords.altitude, t:Date.now()};
+    gpsErro = null; atualizarGPS();
+  }, () => {}, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+}
 function pararGPS(){ if (gpsWatch!==null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch=null; } }
 function atualizarGPS(){
   const el = $('#gpsStatus'); if (!el) return;
@@ -286,7 +300,9 @@ function lerTiff(dv, t){
 
 /* ================== CARIMBO NA FOTO ================== */
 const precTxt = p => p!=null ? ` (±${p} m)` : '';
-const dadosCarimbo = async () => ({tecnico: await getConfig('tecnico'), entidade: await getConfig('entidade','Cooperativa Terra Livre')});
+const ENTIDADE_PADRAO = 'Cooperativa Terra Livre';
+const lerEntidade = async () => (await getConfig('entidade', ENTIDADE_PADRAO)).trim() || ENTIDADE_PADRAO;
+const dadosCarimbo = async () => ({tecnico: (await getConfig('tecnico')).trim(), entidade: await lerEntidade()});
 // as linhas do carimbo (as mesmas na prévia da câmera e na foto salva)
 function linhasCarimbo(benef, gps, agora, cfg, aoVivo=false){
   return [
@@ -345,8 +361,14 @@ async function abrirCameraApp(benef, aoCapturar){
   document.body.appendChild(el);
   const video = el.querySelector('video'), cv = el.querySelector('canvas'), quadro = el.querySelector('.cam-quadro'), area = el.querySelector('.cam-area');
   const mini = el.querySelector('.cam-mini'), contador = mini.querySelector('span');
-  let stream = null, timer = null, ocupado = false, n = 0, urlMini = null;
+  let stream = null, timer = null, ocupado = false, n = 0, urlMini = null, limpezaGps = () => {};
+  const info = el.querySelector('.cam-info');
   const desenhar = () => {
+    const gp = gpsAgora();
+    info.textContent = !gp ? 'Procurando sinal de GPS… fique em local aberto'
+      : gp.prec > 30 ? `GPS impreciso (±${gp.prec} m). Aguarde alguns segundos em local aberto`
+      : `GPS ok (±${gp.prec} m) · a foto sai como aparece aqui`;
+    info.style.color = !gp || gp.prec > 30 ? '#ffd54f' : '';
     if (!cv.width) return;
     const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
     desenharCarimbo(g, cv.width, cv.height, linhasCarimbo(benef, gpsAgora(), new Date(), cfg, true));
@@ -366,7 +388,7 @@ async function abrirCameraApp(benef, aoCapturar){
   };
   const aoOcultar = () => { if (document.visibilityState === 'hidden') fechar(); };
   const fechar = () => {
-    clearInterval(timer); stream?.getTracks().forEach(t => t.stop());
+    clearInterval(timer); limpezaGps(); stream?.getTracks().forEach(t => t.stop());
     removeEventListener('resize', ajustar); document.removeEventListener('visibilitychange', aoOcultar);
     if (urlMini) URL.revokeObjectURL(urlMini);
     el.remove(); limpezas = limpezas.filter(f => f !== fechar);
@@ -382,6 +404,7 @@ async function abrirCameraApp(benef, aoCapturar){
   addEventListener('resize', ajustar); document.addEventListener('visibilitychange', aoOcultar);
   video.addEventListener('resize', ajustar);   // a câmera pode trocar a resolução ao girar o celular
   ajustar(); timer = setInterval(desenhar, 500);
+  refrescarGPS(); const timerGps = setInterval(refrescarGPS, 15000); limpezaGps = () => clearInterval(timerGps);
   el.querySelector('.cam-disparo').onclick = async () => {
     if (ocupado || !video.videoWidth) return;
     ajustar(); if (!corte) return;
@@ -437,7 +460,7 @@ function titulo(t){ $('#titulo').textContent = t; }
 let filtroTexto = '';
 const rotuloProjeto = p => p ? 'Projeto ' + p : 'Sem projeto';
 async function telaLista(nivel = {}){
-  const entidade = await getConfig('entidade','Cooperativa Terra Livre') || 'Cooperativa Terra Livre';
+  const entidade = await lerEntidade();
   const todosB = (await todos('beneficiarios')).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const visitas = await todos('visitas');
   const nVis = {}; visitas.forEach(v => nVis[v.benefId] = (nVis[v.benefId]||0)+1);
@@ -624,7 +647,7 @@ async function telaVisita(id){
   const v = await pegar('visitas', id); if (!v) return voltar();
   const b = await pegar('beneficiarios', v.benefId);
   titulo(`Visita ${dataBR(v.data)}`);
-  iniciarGPS();
+  iniciarGPS(); refrescarGPS();
   tela.innerHTML = `
     <div class="card">
       <div class="cab-t">${esc(b.nome)}</div>
@@ -762,7 +785,7 @@ async function telaVisita(id){
       });
     } catch(e){
       // câmera bloqueada ou indisponível: usa a câmera do próprio celular (carimbo depois da foto)
-      console.warn(e); usarCameraDoCelular = true;
+      console.warn(e); if (e.name !== 'NotAllowedError') usarCameraDoCelular = true;
       toast(e.name === 'NotAllowedError' ? 'Câmera bloqueada para o app. Usando a câmera do celular.' : 'Não deu para abrir a câmera do app. Usando a câmera do celular.', 4000);
       cameraDoCelular();
     }
@@ -820,7 +843,7 @@ function caminhosBenef(benefs, entidade){
   return caminhos;
 }
 async function montarZip(benefs, zip, prefixo=''){
-  const cfg = {tecnico: await getConfig('tecnico'), entidade: await getConfig('entidade','Cooperativa Terra Livre')};
+  const cfg = await dadosCarimbo();
   const pontosGerais = [];
   // a numeração considera todos os beneficiários do aparelho, para a mesma pessoa cair sempre na mesma pasta
   const caminhos = caminhosBenef(await todos('beneficiarios'), cfg.entidade);
@@ -859,7 +882,8 @@ async function gravarNoAndroid(blob, nome, destino){
   if (!id) throw new Error('O app não conseguiu criar o arquivo.');
   const PEDACO = 3*1024*1024;
   try {
-    for (let i=0;i<blob.size;i+=PEDACO) window.ATERPH.parte(id, paraBase64(new Uint8Array(await blob.slice(i, i+PEDACO).arrayBuffer())));
+    for (let i=0;i<blob.size;i+=PEDACO)
+      if (window.ATERPH.parte(id, paraBase64(new Uint8Array(await blob.slice(i, i+PEDACO).arrayBuffer()))) === false) throw new Error('Falha ao gravar o arquivo.');
   } catch(e){ window.ATERPH.cancelar(id); throw e; }
   const r = window.ATERPH.fechar(id);
   if (r !== 'ok') throw new Error(r || 'Falha ao gravar.');
@@ -1012,7 +1036,7 @@ async function telaConfig(){
       <button class="btn sec" id="restaurar">${ic('restaurar')} Restaurar</button>
       <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v11</div>`;
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v12</div>`;
   $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
   $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra a Mesa - Terra Livre;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };
@@ -1043,7 +1067,7 @@ async function telaConfig(){
     let n=0, rep=0;
     for (const c of tabela.slice(1)){
       const nome = c[iN]; if (!nome) continue;
-      const b = {id:uid(), nome, municipio:iM>=0?c[iM]||'':'', comunidade:iC>=0?c[iC]||'':'', programa:iP>=0?c[iP]||'':'', telefone:iT>=0?c[iT]||'':'', documento:iD>=0?c[iD]||'':'', obs:'', criadoEm:Date.now()};
+      const b = {id:uid(), nome, municipio:iM>=0?c[iM]||'':'', comunidade:iC>=0?c[iC]||'':'', programa:(iP>=0 && normProjeto(c[iP])) || PROJETO_PADRAO, telefone:iT>=0?c[iT]||'':'', documento:iD>=0?c[iD]||'':'', obs:'', criadoEm:Date.now()};
       const k = norm(b.nome)+'|'+norm(b.comunidade); if (existentes.has(k)) { rep++; continue; }
       existentes.add(k); await salvar('beneficiarios', b); n++;
     }
@@ -1086,7 +1110,7 @@ async function telaConfig(){
     for (const f of arquivos){
       try {
         const zip = await JSZip.loadAsync(f); const meta = JSON.parse(await zip.file('backup.json').async('string'));
-        for (const b of meta.beneficiarios) await salvar('beneficiarios', b);
+        for (const b of meta.beneficiarios) await salvar('beneficiarios', {...b, programa: normProjeto(b.programa)});
         for (const v of meta.visitas) await salvar('visitas', v);
         for (const c of meta.config||[]) if (c.chave!=='ultimoBackup') await salvar('config', c);
         for (const r of meta.fotos){
@@ -1107,13 +1131,13 @@ async function telaConfig(){
 
 /* ================== INÍCIO ================== */
 // v9: o nome do projeto passou de "Da Terra à Mesa" para "Da Terra a Mesa - Terra Livre" (uma vez por aparelho)
+// v12: confere de novo com normProjeto (pega também "Projeto Da Terra à Mesa", espaços a mais etc.)
 async function migrarNomeProjeto(){
-  if (await getConfig('migracaoProjeto1')) return;
-  const antigos = ['Da Terra à Mesa', 'Da Terra a Mesa'];
+  if (await getConfig('migracaoProjeto2')) return;
   let n = 0;
-  for (const b of await todos('beneficiarios')) if (antigos.includes(b.programa)) { b.programa = PROJETO_PADRAO; await salvar('beneficiarios', b); n++; }
-  if (antigos.includes(await getConfig('ultimoPrograma'))) await setConfig('ultimoPrograma', PROJETO_PADRAO);
-  await setConfig('migracaoProjeto1', Date.now());
+  for (const b of await todos('beneficiarios')){ const p = normProjeto(b.programa); if (p !== (b.programa||'')) { b.programa = p; await salvar('beneficiarios', b); n++; } }
+  const ult = await getConfig('ultimoPrograma'); if (ult && normProjeto(ult) !== ult) await setConfig('ultimoPrograma', normProjeto(ult));
+  await setConfig('migracaoProjeto2', Date.now());
   if (n) setTimeout(() => toast(`Nome do projeto atualizado em ${n} beneficiário(s).`, 4000), 800);
 }
 

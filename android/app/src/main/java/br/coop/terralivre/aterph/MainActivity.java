@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     String origemGeo;
     GeolocationPermissions.Callback retornoGeo;
     ValueCallback<Uri[]> retornoArquivo;
+    Uri fotoCamera;   // foto que a câmera do celular está gravando (plano B)
     /** endereço da página aberta agora; a ponte só funciona para o próprio app */
     volatile String paginaAtual = "";
 
@@ -100,7 +101,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(PermissionRequest p) {
                 runOnUiThread(() -> {
-                    if (!ehDoApp(p.getOrigin())) { p.deny(); return; }
+                    // a origem chega só com o domínio (https://hpedrogurgel1.github.io/), sem a pasta /ater-campo/
+                    if (p.getOrigin() == null || !HOST.equals(p.getOrigin().getHost())) { p.deny(); return; }
                     if (temPermissao(Manifest.permission.CAMERA)) concederCamera(p);
                     else { pedidoCamera = p; requestPermissions(new String[]{Manifest.permission.CAMERA}, PEDIDO_CAMERA); }
                 });
@@ -124,6 +126,21 @@ public class MainActivity extends Activity {
                     // (planilha CSV e backup .zip chegam com tipos variados conforme o app de origem).
                     boolean soImagem = true;
                     for (String t : params.getAcceptTypes()) if (t == null || !t.trim().startsWith("image/")) soImagem = false;
+                    if (soImagem && params.isCaptureEnabled()) {
+                        // campo "tirar foto": abre a câmera do celular e grava num arquivo temporário do app
+                        File dir = new File(getCacheDir(), "camera");
+                        if (!dir.exists()) dir.mkdirs();
+                        File[] velhos = dir.listFiles();
+                        if (velhos != null) for (File f : velhos) //noinspection ResultOfMethodCallIgnored
+                            f.delete();
+                        fotoCamera = Uri.parse("content://" + getPackageName() + ".temp/foto_" + System.currentTimeMillis() + ".jpg");
+                        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        cam.putExtra(MediaStore.EXTRA_OUTPUT, fotoCamera);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(cam, PEDIDO_ARQUIVO);
+                        return true;
+                    }
+                    fotoCamera = null;
                     Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                     i.addCategory(Intent.CATEGORY_OPENABLE);
                     i.setType(soImagem ? "image/*" : "*/*");
@@ -137,9 +154,13 @@ public class MainActivity extends Activity {
             }
         });
 
-        // Android 9 ou anterior: pede logo a permissão de gravar na galeria
-        if (Build.VERSION.SDK_INT < 29 && !temPermissao(Manifest.permission.WRITE_EXTERNAL_STORAGE))
-            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, PEDIDO_GRAVAR);
+        // Pede logo ao abrir: câmera, localização precisa e (Android 9 ou anterior) gravar na galeria.
+        // Assim não aparecem dois pedidos ao mesmo tempo no meio da visita.
+        List<String> faltam = new ArrayList<>();
+        for (String p : new String[]{Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION})
+            if (!temPermissao(p)) faltam.add(p);
+        if (Build.VERSION.SDK_INT < 29 && !temPermissao(Manifest.permission.WRITE_EXTERNAL_STORAGE)) faltam.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        if (!faltam.isEmpty()) requestPermissions(faltam.toArray(new String[0]), PEDIDO_GRAVAR);
 
         if (salvo != null) web.restoreState(salvo);
         else web.loadUrl(ENDERECO);
@@ -157,7 +178,8 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int pedido, String[] perms, int[] res) {
-        boolean deu = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+        boolean deu = false;
+        for (int r : res) if (r == PackageManager.PERMISSION_GRANTED) deu = true;
         if (pedido == PEDIDO_CAMERA && pedidoCamera != null) {
             if (deu) concederCamera(pedidoCamera); else pedidoCamera.deny();
             pedidoCamera = null;
@@ -171,7 +193,11 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int pedido, int resultado, Intent dados) {
         if (pedido != PEDIDO_ARQUIVO || retornoArquivo == null) { super.onActivityResult(pedido, resultado, dados); return; }
         Uri[] escolhidos = null;
-        if (resultado == RESULT_OK && dados != null) {
+        if (fotoCamera != null) {
+            File f = new File(new File(getCacheDir(), "camera"), fotoCamera.getLastPathSegment());
+            if (resultado == RESULT_OK && f.length() > 0) escolhidos = new Uri[]{fotoCamera};
+            fotoCamera = null;
+        } else if (resultado == RESULT_OK && dados != null) {
             if (dados.getClipData() != null) {
                 int n = dados.getClipData().getItemCount();
                 escolhidos = new Uri[n];

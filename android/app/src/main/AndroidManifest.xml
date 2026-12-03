@@ -19,6 +19,13 @@
         android:allowBackup="false"
         android:requestLegacyExternalStorage="true">
 
+        <!-- lugar temporário onde a câmera do celular grava a foto (plano B da câmera do app) -->
+        <provider
+            android:name=".ArquivoTemp"
+            android:authorities="br.coop.terralivre.aterph.temp"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
