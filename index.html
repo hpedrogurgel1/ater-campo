@@ -86,6 +86,10 @@
   .cam-quadro{position:absolute;inset:0;overflow:hidden}
   .cam-quadro video,.cam-quadro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .cam-quadro video{object-fit:cover}
+  .cam-quadro video.espelho{transform:scaleX(-1)}
+  .cam-base .ic,.cam-mini{transition:transform .25s}
+  .cam-virar{width:52px;height:52px}
+  .cam-virar .ic,.cam-mini{transform:rotate(var(--giro,0deg))}
   .cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
   .cam-flash.ativo{animation:flash .25s ease-out}
   @keyframes flash{from{opacity:.8}to{opacity:0}}
@@ -178,7 +182,8 @@ const ICONES = {
   escudo:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
   restaurar:'<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/>',
   telefone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
-  compartilhar:'<path d="M4 12l16-8-6 16-3-7z"/>'
+  compartilhar:'<path d="M4 12l16-8-6 16-3-7z"/>',
+  girar:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M15.5 12.5a3.5 3.5 0 0 0-6.3-1.6M8.5 14.5a3.5 3.5 0 0 0 6.3 1.6"/><path d="M9.2 9v2h2M14.8 18v-2h-2"/>'
 };
 const ic = (n, t=20) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n]}</svg>`;
 const $ = s => document.querySelector(s);
@@ -351,17 +356,54 @@ async function carimbarFoto(arquivo, benef, gps, quando){
 /* ================== CÂMERA DO APP (carimbo ao vivo) ================== */
 // Mostra a imagem da câmera com o carimbo por cima, exatamente como a foto vai sair.
 // aoCapturar(blob, quando, gps) salva a foto e devolve {mini} (ou null se o técnico cancelar).
+// Posição em que o celular está sendo segurado, pelo sensor de inclinação: 0 em pé, -90 deitado com o topo
+// para a esquerda, 90 deitado com o topo para a direita, 180 de cabeça para baixo. Funciona mesmo com a
+// rotação de tela travada (a tela continua em pé, mas a foto e o carimbo saem deitados).
+let giroCelular = 0, giroOuvindo = false;
+function ouvirGiro(){
+  if (giroOuvindo) return; giroOuvindo = true;
+  addEventListener('deviceorientation', e => {
+    if (e.beta == null || e.gamma == null) return;
+    const rad = Math.PI/180, b = e.beta*rad, g = e.gamma*rad;
+    const gx = Math.cos(b)*Math.sin(g), gy = -Math.sin(b);   // gravidade no plano da tela
+    if (Math.hypot(gx, gy) < 0.5) return;                    // celular deitado na horizontal (foto do chão): mantém
+    const ang = Math.atan2(gx, -gy)/rad;
+    const novo = Math.abs(ang) < 45 ? 0 : Math.abs(ang) > 135 ? 180 : ang < 0 ? -90 : 90;
+    // só troca quando passa 10° da diagonal (perto de 45° não fica trocando)
+    if (novo !== giroCelular && Math.abs(((ang - novo + 540) % 360) - 180) < 35) giroCelular = novo;
+  });
+}
+// iPhone: o sensor só funciona depois de o usuário permitir, e o pedido tem de sair de um toque
+function pedirSensorGiro(){
+  ouvirGiro();   // sem permissão o evento simplesmente não chega; com permissão passa a chegar
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
+    DeviceOrientationEvent.requestPermission().catch(() => {}); } catch(e){}
+}
+// quanto a foto precisa girar em relação à imagem da tela (a tela pode ter girado junto com o celular)
+function giroDaFoto(){
+  const tela = screen.orientation?.angle ?? (typeof window.orientation === 'number' ? window.orientation : 0);
+  let r = giroCelular + tela; r = ((r % 360) + 540) % 360 - 180;
+  return r === -180 ? 180 : r;
+}
+// transforma o contexto g (desenho na imagem W×H) para escrever em coordenadas da foto já girada por r
+function paraCoordFoto(g, r, W, H){
+  if (r === -90) g.setTransform(0, 1, -1, 0, W, 0);
+  else if (r === 90) g.setTransform(0, -1, 1, 0, 0, H);
+  else if (r === 180) g.setTransform(-1, 0, 0, -1, W, H);
+}
+
 async function abrirCameraApp(benef, aoCapturar){
   const cfg = await dadosCarimbo();
   const el = document.createElement('div'); el.className = 'camera';
   el.innerHTML = `
     <div class="cam-topo"><button class="cam-bt" data-fechar aria-label="Fechar câmera">${ic('fechar',22)}</button><span class="cam-info">A foto sai exatamente como aparece aqui</span></div>
     <div class="cam-area"><div class="cam-quadro"><video playsinline muted autoplay></video><canvas></canvas><div class="cam-flash"></div></div></div>
-    <div class="cam-base"><button class="cam-mini" data-fechar aria-label="Concluir"><span></span></button><button class="cam-disparo" aria-label="Tirar foto"></button><div class="cam-lado"></div></div>`;
+    <div class="cam-base"><button class="cam-mini" data-fechar aria-label="Concluir"><span></span></button><button class="cam-disparo" aria-label="Tirar foto"></button><button class="cam-bt cam-virar hidden" aria-label="Virar câmera (selfie)">${ic('girar',24)}</button></div>`;
   document.body.appendChild(el);
-  const video = el.querySelector('video'), cv = el.querySelector('canvas'), quadro = el.querySelector('.cam-quadro'), area = el.querySelector('.cam-area');
-  const mini = el.querySelector('.cam-mini'), contador = mini.querySelector('span');
+  const video = el.querySelector('video'), cv = el.querySelector('canvas'), area = el.querySelector('.cam-area');
+  const mini = el.querySelector('.cam-mini'), contador = mini.querySelector('span'), virar = el.querySelector('.cam-virar');
   let stream = null, timer = null, ocupado = false, n = 0, urlMini = null, limpezaGps = () => {};
+  let frontal = false;   // câmera da frente (selfie): a imagem aparece e sai espelhada, como num espelho
   const info = el.querySelector('.cam-info');
   const desenhar = () => {
     const gp = gpsAgora();
@@ -370,8 +412,13 @@ async function abrirCameraApp(benef, aoCapturar){
       : `GPS ok (±${gp.prec} m) · a foto sai como aparece aqui`;
     info.style.color = !gp || gp.prec > 30 ? '#ffd54f' : '';
     if (!cv.width) return;
-    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-    desenharCarimbo(g, cv.width, cv.height, linhasCarimbo(benef, gpsAgora(), new Date(), cfg, true));
+    const g = cv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0, 0, cv.width, cv.height);
+    // o carimbo vai no rodapé da foto do jeito que ela vai sair (deitada ou em pé)
+    const r = giroDaFoto(), deitada = Math.abs(r) === 90;
+    paraCoordFoto(g, r, cv.width, cv.height);
+    desenharCarimbo(g, deitada ? cv.height : cv.width, deitada ? cv.width : cv.height, linhasCarimbo(benef, gpsAgora(), new Date(), cfg, true));
+    g.setTransform(1,0,0,1,0,0);
+    el.style.setProperty('--giro', (-r) + 'deg');
   };
   // Tela cheia: o vídeo cobre a área toda (object-fit: cover) e a foto é o mesmo recorte do vídeo,
   // na proporção da área visível; assim a foto sai exatamente como aparece no visor.
@@ -395,31 +442,51 @@ async function abrirCameraApp(benef, aoCapturar){
   };
   limpezas.push(fechar);
   el.querySelectorAll('[data-fechar]').forEach(b => b.onclick = fechar);
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:2560}, height:{ideal:2560}}});
-  } catch(e){ fechar(); throw e; }
-  video.srcObject = stream;
-  await new Promise(r => video.readyState >= 1 ? r() : (video.onloadedmetadata = r));
-  await video.play().catch(() => {});
+  const ligar = async () => {
+    stream?.getTracks().forEach(t => t.stop()); stream = null;
+    stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal: frontal ? 'user' : 'environment'}, width:{ideal:2560}, height:{ideal:2560}}});
+    video.srcObject = stream;
+    video.classList.toggle('espelho', frontal);
+    await new Promise(r => video.readyState >= 1 ? r() : (video.onloadedmetadata = r));
+    await video.play().catch(() => {});
+    ajustar();
+  };
+  try { await ligar(); } catch(e){ fechar(); throw e; }
   addEventListener('resize', ajustar); document.addEventListener('visibilitychange', aoOcultar);
   video.addEventListener('resize', ajustar);   // a câmera pode trocar a resolução ao girar o celular
-  ajustar(); timer = setInterval(desenhar, 500);
+  timer = setInterval(desenhar, 300);
   refrescarGPS(); const timerGps = setInterval(refrescarGPS, 15000); limpezaGps = () => clearInterval(timerGps);
+  // botão de virar a câmera: só aparece se o aparelho tiver mais de uma câmera
+  navigator.mediaDevices.enumerateDevices?.().then(ds => { if (ds.filter(d => d.kind === 'videoinput').length > 1) virar.classList.remove('hidden'); }).catch(() => {});
+  virar.onclick = async () => {
+    if (ocupado) return;
+    ocupado = true; frontal = !frontal;
+    try { await ligar(); }
+    catch(e){ console.warn(e); frontal = !frontal; toast('Não deu para trocar de câmera.'); try { await ligar(); } catch(_){} }
+    ocupado = false;
+  };
   el.querySelector('.cam-disparo').onclick = async () => {
     if (ocupado || !video.videoWidth) return;
     ajustar(); if (!corte) return;
     ocupado = true; el.classList.add('salvando');
-    const quando = Date.now(), gps = gpsAgora();
-    const c = document.createElement('canvas'); c.width = corte.w; c.height = corte.h;
-    c.getContext('2d').drawImage(video, corte.x, corte.y, corte.w, corte.h, 0, 0, corte.w, corte.h);
+    const quando = Date.now(), gps = gpsAgora(), r = giroDaFoto(), deitada = Math.abs(r) === 90;
+    // 1) recorte igual ao visor (espelhado na selfie)  2) gira para a posição em que o celular está
+    const {x, y, w, h} = corte;
+    const c = document.createElement('canvas'); c.width = deitada ? h : w; c.height = deitada ? w : h;
+    const g = c.getContext('2d');
+    if (r === -90){ g.translate(0, w); g.rotate(-Math.PI/2); }
+    else if (r === 90){ g.translate(h, 0); g.rotate(Math.PI/2); }
+    else if (r === 180){ g.translate(w, h); g.rotate(Math.PI); }
+    if (frontal){ g.translate(w, 0); g.scale(-1, 1); }
+    g.drawImage(video, x, y, w, h, 0, 0, w, h);
     const fl = el.querySelector('.cam-flash'); fl.classList.remove('ativo'); void fl.offsetWidth; fl.classList.add('ativo');
     try {
-      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
-      const r = await aoCapturar(blob, quando, gps);
-      if (r?.mini){
+      const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.95));
+      const res = await aoCapturar(blob, quando, gps);
+      if (res?.mini){
         n++; contador.textContent = n;
         if (urlMini) URL.revokeObjectURL(urlMini);
-        urlMini = URL.createObjectURL(r.mini); mini.style.backgroundImage = `url("${urlMini}")`;
+        urlMini = URL.createObjectURL(res.mini); mini.style.backgroundImage = `url("${urlMini}")`;
       }
     } catch(e){ console.error(e); alert('Erro ao salvar a foto.'); }
     ocupado = false; el.classList.remove('salvando');
@@ -774,6 +841,7 @@ async function telaVisita(id){
   let semGpsOk = false;
   $('#tirar').onclick = async () => {
     if (!navigator.mediaDevices?.getUserMedia || usarCameraDoCelular) return cameraDoCelular();
+    pedirSensorGiro();   // precisa ser antes de qualquer espera, ainda dentro do toque
     try {
       await abrirCameraApp(b, async (blob, quando, gps) => {
         if (!gps && !semGpsOk){
@@ -1036,7 +1104,7 @@ async function telaConfig(){
       <button class="btn sec" id="restaurar">${ic('restaurar')} Restaurar</button>
       <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v12</div>`;
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v13</div>`;
   $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
   $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra a Mesa - Terra Livre;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };
