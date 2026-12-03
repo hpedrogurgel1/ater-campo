@@ -1,0 +1,10 @@
+# Android: saídas de build e a chave de assinatura nunca vão para o repositório
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/chave.properties
+*.jks
+*.keystore
+*.apk
+*.aab

@@ -79,13 +79,13 @@
   .foto-grande img{max-width:100%;max-height:100%}
   .carregando{position:fixed;inset:0;background:rgba(246,246,243,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:40;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--verde2)}
   .camera{position:fixed;inset:0;z-index:35;background:#000;color:#fff;display:flex;flex-direction:column}
-  .cam-topo{display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top))}
+  .cam-topo{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 16px 28px;padding-top:calc(12px + env(safe-area-inset-top));background:linear-gradient(rgba(0,0,0,.55),transparent)}
   .cam-bt{width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
   .cam-info{font-size:13px;opacity:.75}
-  .cam-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .cam-quadro{position:relative;overflow:hidden}
+  .cam-area{flex:1;min-height:0;position:relative;overflow:hidden}
+  .cam-quadro{position:absolute;inset:0;overflow:hidden}
   .cam-quadro video,.cam-quadro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .cam-quadro video{object-fit:fill}
+  .cam-quadro video{object-fit:cover}
   .cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
   .cam-flash.ativo{animation:flash .25s ease-out}
   @keyframes flash{from{opacity:.8}to{opacity:0}}
@@ -299,7 +299,8 @@ function linhasCarimbo(benef, gps, agora, cfg, aoVivo=false){
 }
 // texto branco com contorno escuro, sem faixa de fundo (legível em qualquer foto), no rodapé da imagem w×h
 function desenharCarimbo(g, w, h, linhas){
-  const fs = Math.max(16, Math.round(w/42)), lh = Math.round(fs*1.35), padd = Math.round(fs*0.7);
+  const fs = Math.max(16, Math.round(Math.max(w/42, h/62))),   // foto em pé e estreita (tela cheia) não fica com letra miúda
+        lh = Math.round(fs*1.35), padd = Math.round(fs*0.7);
   const faixa = linhas.length*lh + padd*2;
   g.save();
   g.font = `700 ${fs}px system-ui, sans-serif`; g.textBaseline = 'top'; g.lineJoin = 'round';
@@ -350,12 +351,17 @@ async function abrirCameraApp(benef, aoCapturar){
     const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
     desenharCarimbo(g, cv.width, cv.height, linhasCarimbo(benef, gpsAgora(), new Date(), cfg, true));
   };
+  // Tela cheia: o vídeo cobre a área toda (object-fit: cover) e a foto é o mesmo recorte do vídeo,
+  // na proporção da área visível; assim a foto sai exatamente como aparece no visor.
+  let corte = null;
   const ajustar = () => {
     const W = video.videoWidth, H = video.videoHeight; if (!W) return;
-    const a = area.getBoundingClientRect(); let w = a.width, h = w*H/W;
-    if (h > a.height){ h = a.height; w = h*W/H; }
-    quadro.style.width = w+'px'; quadro.style.height = h+'px';
-    if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+    const a = area.getBoundingClientRect(); if (!a.width || !a.height) return;
+    const A = a.width/a.height;
+    let cw = W, ch = H;
+    if (W/H > A) cw = Math.round(H*A); else ch = Math.round(W/A);
+    corte = {x: Math.round((W-cw)/2), y: Math.round((H-ch)/2), w: cw, h: ch};
+    if (cv.width !== cw || cv.height !== ch){ cv.width = cw; cv.height = ch; }
     desenhar();
   };
   const aoOcultar = () => { if (document.visibilityState === 'hidden') fechar(); };
@@ -378,10 +384,11 @@ async function abrirCameraApp(benef, aoCapturar){
   ajustar(); timer = setInterval(desenhar, 500);
   el.querySelector('.cam-disparo').onclick = async () => {
     if (ocupado || !video.videoWidth) return;
+    ajustar(); if (!corte) return;
     ocupado = true; el.classList.add('salvando');
     const quando = Date.now(), gps = gpsAgora();
-    const W = video.videoWidth, H = video.videoHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
-    c.getContext('2d').drawImage(video, 0, 0, W, H);
+    const c = document.createElement('canvas'); c.width = corte.w; c.height = corte.h;
+    c.getContext('2d').drawImage(video, corte.x, corte.y, corte.w, corte.h, 0, 0, corte.w, corte.h);
     const fl = el.querySelector('.cam-flash'); fl.classList.remove('ativo'); void fl.offsetWidth; fl.classList.add('ativo');
     try {
       const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
@@ -630,6 +637,7 @@ async function telaVisita(id){
         <button class="btn sec" id="daGaleria">${ic('imagem')} Galeria</button>
       </div>
       <div class="fotos" id="fotos"></div>
+      <div id="pendFotos"></div>
     </div>
     <div class="card">
       <div class="linha" style="flex-wrap:wrap">
@@ -669,6 +677,18 @@ async function telaVisita(id){
       const u = URL.createObjectURL(f.blob); d.innerHTML=`<img src="${u}">`; d.onclick=()=>{URL.revokeObjectURL(u); d.remove();}; document.body.appendChild(d);
     });
     $('#fotos').querySelectorAll('.x').forEach(x => x.onclick = async e => { e.stopPropagation(); if (confirm('Excluir esta foto?')) { await apagar('fotos', x.dataset.id); desenharFotos(); } });
+    // iPhone: o navegador não grava direto no app Fotos; um toque abre o compartilhar com todas as fotos pendentes ("Salvar N imagens")
+    const pend = fs.filter(f => f.noFotos === false);
+    $('#pendFotos').innerHTML = pend.length ? `<button class="btn sec" id="paraFotos" style="margin-top:12px">${ic('baixar')} Salvar ${pend.length>1 ? pend.length+' fotos' : '1 foto'} no app Fotos</button>` : '';
+    if (pend.length) $('#paraFotos').onclick = async () => {
+      const arquivos = pend.map(f => new File([f.blob], nomeFotoGaleria(b, f.data), {type:'image/jpeg'}));
+      if (!(navigator.canShare && navigator.canShare({files: arquivos}))) return toast('Este navegador não permite salvar no app Fotos. Use o Safari.', 4000);
+      try { await navigator.share({files: arquivos}); }
+      catch(e){ if (e.name !== 'AbortError') toast('Não foi possível abrir o compartilhar.'); return; }
+      for (const f of pend){ f.noFotos = true; await salvar('fotos', f); }
+      toast('Escolha "Salvar imagens" para irem ao app Fotos.', 3000);
+      desenharFotos();
+    };
   };
   desenharFotos();
   const gpsRecente = gpsAgora;
@@ -706,8 +726,14 @@ async function telaVisita(id){
     try {
       for (const {file, gps, quando, origem} of itens){
         const r = await carimbarFoto(file, b, gps, quando);
-        if (naGaleria) baixar(r.blob, nomeFotoGaleria(b, r.data));
-        await salvar('fotos', {id:uid(), visitaId:id, benefId:v.benefId, blob:r.blob, mini:r.mini, data:r.data, lat:gps?.lat??null, lng:gps?.lng??null, prec:gps?.prec??null, gpsFonte:gps?.fonte??null, origem});
+        // no iPhone a cópia para o app Fotos fica pendente (noFotos:false) até o técnico tocar em "Salvar no app Fotos"
+        let noFotos;
+        if (naGaleria){
+          if (APP_ANDROID) await gravarNoAndroid(r.blob, nomeFotoGaleria(b, r.data), 'fotos').catch(e => { console.error(e); toast('Foto salva no app, mas não foi para a galeria.'); });
+          else if (NO_IOS) noFotos = false;
+          else baixar(r.blob, nomeFotoGaleria(b, r.data));
+        }
+        await salvar('fotos', {id:uid(), visitaId:id, benefId:v.benefId, blob:r.blob, mini:r.mini, data:r.data, lat:gps?.lat??null, lng:gps?.lng??null, prec:gps?.prec??null, gpsFonte:gps?.fonte??null, origem, ...(noFotos===false ? {noFotos:false} : {})});
         resultados.push(r);
       }
       const atual = await coletar();
@@ -817,13 +843,41 @@ async function montarZip(benefs, zip, prefixo=''){
   }
   return pontosGerais;
 }
-// baixa um arquivo direto (no Android vai para a pasta Download, que a Galeria e o Google Fotos mostram)
+// Onde o app está rodando:
+// - APP_ANDROID: dentro do APK (WebView), que expõe window.ATERPH para gravar na galeria (Pictures/ATERPH) e em Download/ATERPH.
+// - NO_IOS: navegador do iPhone/iPad; foto só vai para o app Fotos pela folha de compartilhar ("Salvar imagem").
+const APP_ANDROID = !!(window.ATERPH && window.ATERPH.abrir);
+const NO_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+function paraBase64(bytes){
+  let bin = ''; const P = 0x8000;
+  for (let i=0;i<bytes.length;i+=P) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+P));
+  return btoa(bin);
+}
+// manda o arquivo em pedaços para o app Android; destino 'fotos' (galeria) ou 'download'; o nome pode ter subpastas (a/b/c.jpg)
+async function gravarNoAndroid(blob, nome, destino){
+  const id = window.ATERPH.abrir(nome, blob.type || 'application/octet-stream', destino);
+  if (!id) throw new Error('O app não conseguiu criar o arquivo.');
+  const PEDACO = 3*1024*1024;
+  try {
+    for (let i=0;i<blob.size;i+=PEDACO) window.ATERPH.parte(id, paraBase64(new Uint8Array(await blob.slice(i, i+PEDACO).arrayBuffer())));
+  } catch(e){ window.ATERPH.cancelar(id); throw e; }
+  const r = window.ATERPH.fechar(id);
+  if (r !== 'ok') throw new Error(r || 'Falha ao gravar.');
+}
+// baixa um arquivo direto (no navegador do Android vai para a pasta Download; no app Android vai para Download/ATERPH)
 function baixar(blob, nome){
+  if (APP_ANDROID) return gravarNoAndroid(blob, nome, 'download').catch(e => { console.error(e); toast('Erro ao salvar o arquivo.'); });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 10000);
 }
 const nomeFotoGaleria = (b, quando) => { const d = new Date(quando); return `${nomePasta(b.municipio)}_${nomePasta(b.comunidade)}_${nomePasta(b.nome)}_${dataISO(d)}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}_${String(d.getMilliseconds()).padStart(3,'0')}.jpg`; };
 async function entregar(blob, nome){
+  if (APP_ANDROID){
+    const fim = carregando('Salvando…');
+    try { await gravarNoAndroid(blob, nome, 'download'); fim(); toast(`Salvo em Download/ATERPH: ${nome}`, 4000); }
+    catch(e){ fim(); console.error(e); toast('Erro ao salvar o arquivo.'); }
+    return;
+  }
   const file = new File([blob], nome, {type: blob.type || 'application/zip'});
   if (navigator.canShare && navigator.canShare({files:[file]})){
     try { await navigator.share({files:[file], title:nome}); return; } catch(e){ if (e.name==='AbortError') return; }
@@ -858,6 +912,14 @@ async function exportarSemZip(benefs){
         await w.write(dado); await w.close();
       }
       fim(); toast(`${itens.length} arquivos gravados na pasta "${destino.name}".`, 4000); return;
+    }
+    if (APP_ANDROID){
+      fim(); fim = carregando(`Gravando ${itens.length} arquivos…`);
+      for (const [caminho, dado] of itens){
+        const tipo = caminho.endsWith('.jpg') ? 'image/jpeg' : caminho.endsWith('.html') ? 'text/html' : caminho.endsWith('.kml') ? 'application/vnd.google-earth.kml+xml' : 'text/plain';
+        await gravarNoAndroid(dado instanceof Blob ? dado : new Blob([dado], {type: tipo}), caminho, 'download');
+      }
+      fim(); toast(`${itens.length} arquivos gravados em Download/ATERPH.`, 4000); return;
     }
     // celular: só fotos e textos (a ficha.html depende das pastas e o .kml não pode ser compartilhado)
     const arquivos = itens.filter(([c]) => /\.(jpg|txt)$/.test(c)).map(([c, dado]) => {
@@ -950,7 +1012,7 @@ async function telaConfig(){
       <button class="btn sec" id="restaurar">${ic('restaurar')} Restaurar</button>
       <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v10</div>`;
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v11</div>`;
   $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
   $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra a Mesa - Terra Livre;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };

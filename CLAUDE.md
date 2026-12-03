@@ -7,7 +7,8 @@ App de celular (PWA) para **registro de visitas técnicas de ATER** da Cooperati
 - Câmera do próprio app (`abrirCameraApp`, getUserMedia): mostra a imagem ao vivo já com o carimbo por cima (`linhasCarimbo` + `desenharCarimbo`, os mesmos da foto salva). Se a câmera do app falhar, cai na câmera do celular (`<input capture>`).
 - Visita técnica: tira fotos com GPS e **carimba na imagem** o beneficiário, a comunidade, o município, as coordenadas em graus/minutos/segundos com a precisão (±m), o projeto, a entidade, a data/hora e o técnico. O texto vai em branco com contorno escuro, **sem faixa de fundo**.
 - Tela de beneficiários em níveis: Início (título ATERPH) → Cooperativa (Entidade de Configurações) → Projeto → Município → Comunidade → beneficiários (a busca procura em tudo abaixo do nível atual).
-- Cada foto carimbada também é baixada para a pasta Download do celular (aparece na galeria); pode ser desligado em Configurações (`salvarGaleria`).
+- Cópia das fotos na galeria (`salvarGaleria`, desligável em Configurações): no APK Android vai para Pictures/ATERPH pela ponte `window.ATERPH` (`gravarNoAndroid`); no iPhone fica pendente (`noFotos:false`) até o botão "Salvar no app Fotos" (folha de compartilhar); em outros navegadores é baixada para Download.
+- APK Android: projeto em `android/` (WebView que abre o site publicado; a ponte só vale para esse endereço). Exportações vão para Download/ATERPH.
 - Exportação em pastas `Entidade/Projeto_X/Município/Comunidade/Beneficiário/`, em .zip ou sem compactar (no computador grava as pastas numa pasta escolhida; no celular manda fotos e relatórios soltos, com o caminho no nome do arquivo) (nomes repetidos no mesmo lugar ganham `_2`, `_3`…). Em cada beneficiário: fotos, `relatorio.txt` por visita, `ficha.html` e `pontos.kml`.
 - Fotos da galeria usam o GPS e a data gravados na própria foto (EXIF); o GPS atual do aparelho só entra se o técnico confirmar que está na propriedade.
 - Exporta CSV geral e KML, e faz backup/restauração completos em .zip (dividido em partes de ~150 MB quando há muitas fotos; a restauração aceita várias partes de uma vez).
@@ -31,3 +32,8 @@ App de celular (PWA) para **registro de visitas técnicas de ATER** da Cooperati
 
 ## Publicação
 O GitHub Pages publica a branch `main` (raiz) em https://hpedrogurgel1.github.io/ater-campo/. Um commit na `main` atualiza o app em 1 a 2 minutos.
+
+## APK Android
+- Compilar: `JAVA_HOME` = JDK 17 (`C:\Program Files\Microsoft\jdk-17...`), SDK em `C:\Users\hpedr\Android\sdk`, Gradle em `C:\Users\hpedr\Android\gradle-8.7`; dentro de `android/` rode `gradle assembleRelease`. O APK sai em `android/app/build/outputs/apk/release/`.
+- A chave de assinatura fica em `C:\Users\hpedr\Documents\ATERPH-chave-assinatura` (fora do repositório). `android/chave.properties` e `android/local.properties` são locais e ignorados pelo git. Nunca publique a chave.
+- O APK só precisa ser refeito quando mudar o código em `android/`; mudanças no site chegam sozinhas. A cada APK novo, aumente `versionCode` em `android/app/build.gradle`.
