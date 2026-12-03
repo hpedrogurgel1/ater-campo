@@ -101,6 +101,8 @@
   .cam-mini{border-radius:12px;border:2px solid rgba(255,255,255,.7);background:#222 center/cover no-repeat;position:relative;padding:0;color:#fff;font-size:11px}
   .cam-mini span{position:absolute;top:-8px;right:-8px;background:var(--verde);border-radius:999px;font-size:12px;font-weight:700;min-width:22px;height:22px;padding:0 6px;display:flex;align-items:center;justify-content:center}
   .cam-mini span:empty{display:none}
+  .aviso-versao{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;background:#1f2a1f;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  .aviso-versao button{border:none;border-radius:10px;background:var(--verde);color:#fff;font-weight:600;padding:10px 14px;font-size:14px}
   .hidden{display:none!important}
 </style>
 </head>
@@ -1104,7 +1106,7 @@ async function telaConfig(){
       <button class="btn sec" id="restaurar">${ic('restaurar')} Restaurar</button>
       <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v13</div>`;
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v14</div>`;
   $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
   $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra a Mesa - Terra Livre;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };
@@ -1209,11 +1211,35 @@ async function migrarNomeProjeto(){
   if (n) setTimeout(() => toast(`Nome do projeto atualizado em ${n} beneficiário(s).`, 4000), 800);
 }
 
+// Atualização automática: procura versão nova ao abrir e sempre que o app volta para a tela
+// (no APK o Android deixa o app aberto em segundo plano, então ele não recarrega sozinho).
+// Quando a versão nova assume, recarrega na hora se for seguro; no meio de uma visita ou com a câmera
+// aberta, mostra um aviso com o botão "Atualizar" para não perder o que está sendo feito.
+function ativarAtualizacao(){
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+  const tinhaVersao = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
+  const procurar = () => navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(()=>{});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') procurar(); });
+  setInterval(procurar, 30*60000);
+  let recarregou = false;
+  navigator.serviceWorker.addEventListener('controllerchange', async () => {
+    if (!tinhaVersao || recarregou) return;   // primeira instalação: nada a atualizar
+    const ocupado = document.querySelector('.camera') || (pilha.length && pilha[pilha.length-1][0] === telaVisita);
+    if (!ocupado){ recarregou = true; await salvarPendente(); location.reload(); return; }
+    if (document.querySelector('.aviso-versao')) return;
+    const d = document.createElement('div'); d.className = 'aviso-versao';
+    d.innerHTML = `<span>Versão nova do app pronta</span><button>Atualizar</button>`;
+    d.querySelector('button').onclick = async () => { recarregou = true; await salvarPendente(); location.reload(); };
+    document.body.appendChild(d);
+  });
+}
+
 (async () => {
   await abrirDB();
   await migrarNomeProjeto();
   if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  ativarAtualizacao();
   raiz(telaLista);
   const ult = await getConfig('ultimoBackup', 0), nV = (await todos('visitas')).length;
   if (nV && Date.now() - ult > 7*86400000) setTimeout(()=>toast('Lembrete: faça um backup em Configurações.', 4000), 1500);

@@ -1,4 +1,4 @@
-const CACHE = 'ater-campo-v13';
+const CACHE = 'ater-campo-v14';
 const FILES = ['./', './index.html', './manifest.json', './jszip.min.js', './icon-192.png', './icon-512.png'];
 const ESPERA_REDE = 3000; // com sinal fraco, depois de 3 s usa a cópia guardada
 
@@ -19,7 +19,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const rede = fetch(e.request).then(r => {
+    // cache:'no-cache' = sempre confere com o servidor (o GitHub manda guardar por 10 min e a versão nova demorava a chegar)
+    const rede = fetch(e.request.url, {cache:'no-cache', credentials:'same-origin'}).then(r => {
       if (r.ok) cache.put(e.request, r.clone()).catch(() => {});
       return r;
     });
