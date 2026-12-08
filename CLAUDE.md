@@ -36,4 +36,6 @@ O GitHub Pages publica a branch `main` (raiz) em https://hpedrogurgel1.github.io
 ## APK Android
 - Compilar: `JAVA_HOME` = JDK 17 (`C:\Program Files\Microsoft\jdk-17...`), SDK em `C:\Users\hpedr\Android\sdk`, Gradle em `C:\Users\hpedr\Android\gradle-8.7`; dentro de `android/` rode `gradle assembleRelease`. O APK sai em `android/app/build/outputs/apk/release/`.
 - A chave de assinatura fica em `C:\Users\hpedr\Documents\ATERPH-chave-assinatura` (fora do repositório). `android/chave.properties` e `android/local.properties` são locais e ignorados pelo git. Nunca publique a chave.
+- Cópia de segurança dentro do APK (1.3+): o Android já apagou de uma vez os dados do WebView (IndexedDB + service worker) num uso real. Por isso `salvar`/`apagar` também gravam em `filesDir/espelho` pela ponte (`guardarDados`, fotos em `fotos/<id>.jpg`), e `sincronizarEspelho()` recupera ao abrir o que faltar no IndexedDB. Exclusões vão para a cópia na hora. Não remova isso.
+- O APK guarda e serve os arquivos do site sozinho (`shouldInterceptRequest`: rede com prazo curto → cópia em `filesDir/site` → cópia em `assets/site`, copiada da raiz do repositório no build). Assim abre sem internet mesmo sem service worker.
 - O APK só precisa ser refeito quando mudar o código em `android/`; mudanças no site chegam sozinhas. A cada APK novo, aumente `versionCode` em `android/app/build.gradle`.

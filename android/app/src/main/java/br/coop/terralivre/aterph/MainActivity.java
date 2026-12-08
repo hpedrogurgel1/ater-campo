@@ -19,13 +19,22 @@ import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -94,6 +103,14 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView v, String url, android.graphics.Bitmap icone) {
                 paginaAtual = url == null ? "" : url;
+            }
+
+            // O próprio APK guarda uma cópia dos arquivos do app: com internet pega a versão nova do site
+            // (e atualiza a cópia); sem internet, ou se o Android tiver limpado os dados do navegador interno,
+            // abre a cópia guardada (ou a que veio dentro do APK). Assim nunca aparece a tela de "sem internet".
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return arquivoDoSite(r);
             }
         });
 
@@ -166,6 +183,58 @@ public class MainActivity extends Activity {
         else web.loadUrl(ENDERECO);
     }
 
+    /* ================= cópia dos arquivos do site ================= */
+
+    static final String[] ARQUIVOS_SITE = {"index.html", "jszip.min.js", "sw.js", "manifest.json", "icon-192.png", "icon-512.png"};
+
+    WebResourceResponse arquivoDoSite(WebResourceRequest r) {
+        Uri u = r.getUrl();
+        if (!"GET".equals(r.getMethod()) || !ehDoApp(u)) return null;
+        String nome = u.getPath().substring(CAMINHO.length());
+        if (nome.isEmpty()) nome = "index.html";
+        boolean conhecido = false;
+        for (String a : ARQUIVOS_SITE) if (a.equals(nome)) conhecido = true;
+        if (!conhecido) return null;
+        File copia = new File(new File(getFilesDir(), "site"), nome);
+        byte[] dados = null;
+        // 1) rede, com prazo curto (sinal fraco no campo)
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(ENDERECO + nome).openConnection();
+            c.setConnectTimeout(4000); c.setReadTimeout(6000); c.setUseCaches(false);
+            c.setRequestProperty("Cache-Control", "no-cache");
+            if (c.getResponseCode() == 200) {
+                try (InputStream in = c.getInputStream()) { dados = lerTudo(in); }
+                if (dados.length > 0) {
+                    copia.getParentFile().mkdirs();
+                    File tmp = new File(copia.getPath() + ".tmp");
+                    try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(dados); }
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.renameTo(copia);
+                }
+            }
+            c.disconnect();
+        } catch (Exception ignored) { dados = null; }
+        // 2) cópia guardada no aparelho  3) cópia que veio dentro do APK
+        try {
+            if (dados == null && copia.exists()) try (InputStream in = new FileInputStream(copia)) { dados = lerTudo(in); }
+            if (dados == null) try (InputStream in = getAssets().open("site/" + nome)) { dados = lerTudo(in); }
+        } catch (Exception ignored) {}
+        if (dados == null) return null;
+        String mime = nome.endsWith(".html") ? "text/html" : nome.endsWith(".js") ? "application/javascript"
+                : nome.endsWith(".json") ? "application/manifest+json" : "image/png";
+        Map<String, String> cab = new HashMap<>();
+        cab.put("Cache-Control", "no-cache");
+        if (nome.equals("sw.js")) cab.put("Service-Worker-Allowed", CAMINHO);
+        return new WebResourceResponse(mime, mime.startsWith("image") ? null : "utf-8", 200, "OK", cab, new ByteArrayInputStream(dados));
+    }
+
+    static byte[] lerTudo(InputStream in) throws java.io.IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384]; int n;
+        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        return b.toByteArray();
+    }
+
     boolean temPermissao(String p) {
         return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
     }
@@ -231,6 +300,7 @@ public class MainActivity extends Activity {
         Uri uri;            // Android 10+
         File arquivo;       // Android 9 ou anterior
         String mime;
+        File interno;       // cópia de segurança: grava em .tmp e só troca pelo definitivo no final
     }
 
     class Ponte {
@@ -268,7 +338,13 @@ public class MainActivity extends Activity {
 
                 Gravando g = new Gravando();
                 g.mime = mime == null || mime.isEmpty() ? "application/octet-stream" : mime;
-                if (Build.VERSION.SDK_INT >= 29) {
+                if ("interno".equals(destino)) {
+                    File f = fotoInterna(arquivo);
+                    if (f == null) return "";
+                    g.interno = f;
+                    g.arquivo = new File(f.getPath() + ".tmp");
+                    g.saida = new FileOutputStream(g.arquivo);
+                } else if (Build.VERSION.SDK_INT >= 29) {
                     ContentValues cv = new ContentValues();
                     cv.put(MediaStore.MediaColumns.DISPLAY_NAME, arquivo);
                     cv.put(MediaStore.MediaColumns.MIME_TYPE, g.mime);
@@ -312,7 +388,9 @@ public class MainActivity extends Activity {
             if (g == null) return "arquivo não encontrado";
             try {
                 g.saida.close();
-                if (g.uri != null) {
+                if (g.interno != null) {
+                    if (!g.arquivo.renameTo(g.interno)) throw new java.io.IOException("não renomeou");
+                } else if (g.uri != null) {
                     ContentValues cv = new ContentValues();
                     cv.put(MediaStore.MediaColumns.IS_PENDING, 0);
                     getContentResolver().update(g.uri, cv, null, null);
@@ -330,6 +408,71 @@ public class MainActivity extends Activity {
         public synchronized void cancelar(String id) {
             Gravando g = abertos.remove(id);
             if (g != null) apagar(g);
+        }
+
+        /* ---- cópia de segurança dos dados (pasta privada do app, fora do navegador interno) ----
+           O Android pode limpar os dados do navegador interno quando falta espaço; esta pasta ele não limpa.
+           Só some se o app for desinstalado ou se usarem "Limpar dados/armazenamento" do app. */
+
+        File pastaEspelho() { File d = new File(getFilesDir(), "espelho"); if (!d.exists()) d.mkdirs(); return d; }
+
+        @JavascriptInterface
+        public synchronized boolean guardarDados(String json) {
+            if (!permitido() || json == null) return false;
+            try {
+                File d = pastaEspelho(), atual = new File(d, "dados.json"), tmp = new File(d, "dados.json.tmp"), anterior = new File(d, "dados_anterior.json");
+                try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(json.getBytes(StandardCharsets.UTF_8)); o.getFD().sync(); }
+                if (atual.exists()) { anterior.delete(); atual.renameTo(anterior); }
+                return tmp.renameTo(atual);
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public synchronized String lerDados() {
+            if (!permitido()) return "";
+            for (String n : new String[]{"dados.json", "dados_anterior.json"}) {
+                File f = new File(pastaEspelho(), n);
+                if (!f.exists()) continue;
+                try (InputStream in = new FileInputStream(f)) { return new String(lerTudo(in), StandardCharsets.UTF_8); }
+                catch (Exception ignored) {}
+            }
+            return "";
+        }
+
+        File fotoInterna(String nome) {
+            if (nome == null || !nome.matches("[A-Za-z0-9_-]{1,80}\\.jpg")) return null;
+            File d = new File(pastaEspelho(), "fotos");
+            if (!d.exists()) d.mkdirs();
+            return new File(d, nome);
+        }
+
+        @JavascriptInterface
+        public long tamanhoFoto(String nome) {
+            if (!permitido()) return -1;
+            File f = fotoInterna(nome);
+            return f != null && f.exists() ? f.length() : -1;
+        }
+
+        /** pedaço da foto em base64 (para a recuperação ler aos poucos) */
+        @JavascriptInterface
+        public String lerFoto(String nome, long inicio, int qtd) {
+            if (!permitido()) return "";
+            File f = fotoInterna(nome);
+            if (f == null || !f.exists()) return "";
+            try (RandomAccessFile raf = new RandomAccessFile(f, "r")) {
+                raf.seek(inicio);
+                byte[] b = new byte[(int) Math.max(0, Math.min(qtd, f.length() - inicio))];
+                raf.readFully(b);
+                return Base64.encodeToString(b, Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public void apagarFoto(String nome) {
+            if (!permitido()) return;
+            File f = fotoInterna(nome);
+            if (f != null) //noinspection ResultOfMethodCallIgnored
+                f.delete();
         }
 
         void apagar(Gravando g) {

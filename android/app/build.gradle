@@ -16,8 +16,8 @@ android {
         applicationId 'br.coop.terralivre.aterph'
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName '1.2'
+        versionCode 4
+        versionName '1.3'
     }
 
     signingConfigs {
@@ -38,8 +38,23 @@ android {
         }
     }
 
+    // uma cópia do app vai dentro do APK (assets/site), para abrir mesmo sem internet na primeira vez
+    // ou se o Android limpar os dados do navegador interno
+    sourceSets {
+        main { assets.srcDirs += ["$buildDir/site-assets"] }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+// copia os arquivos do site (raiz do repositório) para dentro do APK antes de cada build
+tasks.register('copiarSite', Copy) {
+    from(rootProject.file('..')) {
+        include 'index.html', 'jszip.min.js', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png'
+    }
+    into "$buildDir/site-assets/site"
+}
+preBuild.dependsOn 'copiarSite'

@@ -147,8 +147,17 @@ function tx(store, modo, fn){
     const out = fn(s); t.oncomplete = () => res(out instanceof IDBRequest ? out.result : out); t.onerror = () => rej(t.error);
   });
 }
-const salvar = (store, obj) => tx(store, 'readwrite', s => s.put(obj));
-const apagar = (store, id) => tx(store, 'readwrite', s => s.delete(id));
+// toda gravação também vai para a cópia de segurança do APK (veja espelharDados)
+const salvar = async (store, obj) => {
+  const r = await tx(store, 'readwrite', s => s.put(obj));
+  if (ESPELHO){ if (store === 'fotos') espelharFoto(obj); agendarEspelho(); }
+  return r;
+};
+const apagar = async (store, id) => {
+  const r = await tx(store, 'readwrite', s => s.delete(id));
+  if (ESPELHO){ if (store === 'fotos'){ try { window.ATERPH.apagarFoto(id+'.jpg'); window.ATERPH.apagarFoto(id+'_mini.jpg'); } catch(e){} } if (espelhoPronto){ clearTimeout(espelhoTimer); espelharJa(); } }
+  return r;
+};
 const pegar = (store, id) => tx(store, 'readonly', s => s.get(id));
 const todos = store => tx(store, 'readonly', s => s.getAll());
 const porIndice = (store, idx, val) => tx(store, 'readonly', s => s.index(idx).getAll(val));
@@ -958,6 +967,73 @@ async function gravarNoAndroid(blob, nome, destino){
   const r = window.ATERPH.fechar(id);
   if (r !== 'ok') throw new Error(r || 'Falha ao gravar.');
 }
+/* ================== CÓPIA DE SEGURANÇA DENTRO DO APK ==================
+   O Android pode apagar de uma vez os dados do navegador interno (quando falta espaço, por exemplo).
+   Por isso, no APK 1.3+, cada mudança também é copiada para a pasta privada do app, que o Android não limpa:
+   dados.json (cadastros, visitas, dados das fotos e configurações) e cada foto em fotos/<id>.jpg.
+   Ao abrir, o que estiver na cópia e faltar no app é recuperado sozinho. */
+const ESPELHO = !!(window.ATERPH && window.ATERPH.guardarDados && window.ATERPH.lerDados);
+let espelhoTimer = null, espelhoPronto = false;
+// uma gravação de cada vez, na ordem (a última sempre leva o estado mais novo)
+let filaEspelho = Promise.resolve();
+const espelharJa = () => (filaEspelho = filaEspelho.then(espelharDados));
+function agendarEspelho(){ if (!ESPELHO || !espelhoPronto) return; clearTimeout(espelhoTimer); espelhoTimer = setTimeout(espelharJa, 800); }
+// ao sair do app (botão início, trocar de app), grava na hora o que estiver esperando
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && ESPELHO && espelhoPronto){ clearTimeout(espelhoTimer); salvarPendente().finally(espelharJa); } });
+async function espelharDados(){
+  if (!ESPELHO) return false;
+  try {
+    const dados = {versao:1, salvo:Date.now(), beneficiarios: await todos('beneficiarios'), visitas: await todos('visitas'),
+      fotos: (await todos('fotos')).map(({blob, mini, ...r}) => r), config: await todos('config')};
+    return window.ATERPH.guardarDados(JSON.stringify(dados));
+  } catch(e){ console.error('cópia de segurança', e); return false; }
+}
+async function espelharFoto(f){
+  if (!ESPELHO || !f || !f.blob) return;
+  try {
+    if (window.ATERPH.tamanhoFoto(f.id+'.jpg') !== f.blob.size) await gravarNoAndroid(f.blob, f.id+'.jpg', 'interno');
+    if (f.mini && window.ATERPH.tamanhoFoto(f.id+'_mini.jpg') !== f.mini.size) await gravarNoAndroid(f.mini, f.id+'_mini.jpg', 'interno');
+  } catch(e){ console.error('cópia da foto', e); }
+}
+function lerFotoInterna(nome){
+  const tam = window.ATERPH.tamanhoFoto(nome); if (!(tam > 0)) return null;
+  const partes = [], P = 3*1024*1024;
+  for (let i=0;i<tam;i+=P){
+    const b64 = window.ATERPH.lerFoto(nome, i, P); if (!b64) return null;
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let k=0;k<bin.length;k++) u[k] = bin.charCodeAt(k);
+    partes.push(u);
+  }
+  return new Blob(partes, {type:'image/jpeg'});
+}
+// ao abrir: recupera o que está na cópia e falta no app; depois garante que tudo o que está no app tem cópia
+async function sincronizarEspelho(){
+  if (!ESPELHO) return;
+  let d = null;
+  try { const t = window.ATERPH.lerDados(); if (t) d = JSON.parse(t); }
+  catch(e){ console.error(e); toast('Não consegui ler a cópia de segurança do app. Ela foi mantida como está.', 6000); return; }  // não sobrescreve a cópia
+  if (d){
+    const ids = async st => new Set((await todos(st)).map(x => x.id ?? x.chave));
+    const [temB, temV, temF, temC] = [await ids('beneficiarios'), await ids('visitas'), await ids('fotos'), await ids('config')];
+    let nB=0, nV=0, nF=0;
+    const fim = (d.visitas||[]).some(v => !temV.has(v.id)) || (d.fotos||[]).some(f => !temF.has(f.id)) ? carregando('Recuperando visitas da cópia de segurança…') : () => {};
+    try {
+      for (const b of d.beneficiarios||[]) if (!temB.has(b.id)){ await tx('beneficiarios','readwrite', s => s.put(b)); nB++; }
+      for (const v of d.visitas||[]) if (!temV.has(v.id)){ await tx('visitas','readwrite', s => s.put(v)); nV++; }
+      for (const c of d.config||[]) if (!temC.has(c.chave)) await tx('config','readwrite', s => s.put(c));
+      for (const r of d.fotos||[]) if (!temF.has(r.id)){
+        const blob = lerFotoInterna(r.id+'.jpg'); if (!blob) continue;
+        const mini = lerFotoInterna(r.id+'_mini.jpg');
+        await tx('fotos','readwrite', s => s.put({...r, blob, mini})); nF++;
+      }
+    } catch(e){ console.error('recuperação', e); }
+    fim();
+    if (nV || nF || nB) setTimeout(() => toast(`Recuperado da cópia de segurança do app: ${nB} beneficiário(s), ${nV} visita(s), ${nF} foto(s).`, 7000), 600);
+  }
+  espelhoPronto = true;
+  await espelharJa();
+  // fotos que ainda não têm cópia (ex.: tiradas antes do APK 1.3), uma de cada vez em segundo plano
+  for (const f of await todos('fotos')) await espelharFoto(f);
+}
 // baixa um arquivo direto (no navegador do Android vai para a pasta Download; no app Android vai para Download/ATERPH)
 function baixar(blob, nome){
   if (APP_ANDROID) return gravarNoAndroid(blob, nome, 'download').catch(e => { console.error(e); toast('Erro ao salvar o arquivo.'); });
@@ -1104,9 +1180,10 @@ async function telaConfig(){
       <div class="sub">Os dados ficam só neste celular. Faça backup toda semana e guarde no Drive.</div>
       <button class="btn" id="backup">${ic('escudo')} Fazer backup</button>
       <button class="btn sec" id="restaurar">${ic('restaurar')} Restaurar</button>
+      ${ESPELHO ? `<div class="sub" style="margin-top:8px;color:var(--verde)">${ic('ok',14)} Cópia automática dentro do app ligada: se o Android apagar os dados, as visitas voltam sozinhas ao abrir.</div>` : ''}
       <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v14</div>`;
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v15</div>`;
   $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
   $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra a Mesa - Terra Livre;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };
@@ -1237,6 +1314,7 @@ function ativarAtualizacao(){
 
 (async () => {
   await abrirDB();
+  await sincronizarEspelho().catch(e => console.error(e));
   await migrarNomeProjeto();
   if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
   ativarAtualizacao();
