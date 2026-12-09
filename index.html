@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f6f3">
+<meta name="theme-color" content="#1f7a45">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -11,19 +11,47 @@
 <style>
   :root{
     --verde:#1f7a45;--verde2:#165c34;--claro:#e8f2eb;--fundo:#f6f6f3;--sup:#fff;--texto:#141a16;--cinza:#6c736e;--cinza2:#a3a9a5;
-    --linha:rgba(20,26,22,.08);--campo:#efefeb;--perigo:#c0392b;--raio:16px;--sombra:0 1px 2px rgba(20,26,22,.04),0 1px 1px rgba(20,26,22,.02)
+    --linha:rgba(20,26,22,.08);--campo:#efefeb;--perigo:#c0392b;--ouro:#f2b632;--ouro2:#8a6400;--ourocl:#fdf1d6;--raio:16px;--sombra:0 1px 2px rgba(20,26,22,.04),0 1px 1px rgba(20,26,22,.02)
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);font-size:16px;line-height:1.4;padding-bottom:84px;-webkit-font-smoothing:antialiased}
   button{font-family:inherit;cursor:pointer}
   .ic{flex-shrink:0;display:block}
-  header{position:sticky;top:0;z-index:5;background:rgba(246,246,243,.86);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);padding:12px 16px 10px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;max-width:720px;margin:0 auto}
-  header h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  header button{background:var(--sup);border:none;color:var(--texto);width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:var(--sombra);margin-left:-4px;flex-shrink:0}
+  header{position:sticky;top:0;z-index:5;background:var(--verde);color:#fff;border-radius:0 0 22px 22px;padding:12px 16px 14px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto 14px}
+  header.colado{border-radius:0;margin-bottom:0}
+  header .tt{flex:1;min-width:0}
+  header h1{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hsub{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .marca{width:38px;height:38px;flex-shrink:0;display:block}
+  header button{background:rgba(255,255,255,.16);border:none;color:#fff;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-left:-4px;flex-shrink:0}
   main{padding:4px 16px 16px;max-width:720px;margin:0 auto}
+  .hero{background:var(--verde);color:#fff;margin:-4px -16px 14px;padding:2px 20px 22px;border-radius:0 0 24px 24px}
+  .hero.com-stats{padding-bottom:50px;margin-bottom:0}
+  .ola{font-size:15px;opacity:.92}
+  .stats{display:flex;gap:8px;margin:-36px 0 14px;position:relative}
+  .stat{flex:1;min-width:0;background:var(--sup);border-radius:14px;padding:10px 12px;box-shadow:0 2px 10px rgba(20,26,22,.08)}
+  .stat b{display:block;font-size:22px;line-height:1.15;color:var(--verde2)}
+  .stat span{font-size:12px;color:var(--cinza)}
+  .stat.ouro b{color:var(--ouro2)}
+  .hero-pessoa{display:flex;align-items:center;gap:12px}
+  .hero-pessoa .av{width:54px;height:54px;border-radius:50%;background:#fff;color:var(--verde);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0}
+  .hero-nome{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere}
+  header.colado.interno h1{font-size:15px;font-weight:500;opacity:.9}
+  .tempo{margin-left:7px;padding-left:18px;border-left:2px solid #cfe3d6}
+  .ev{background:var(--sup);border-radius:var(--raio);padding:12px 14px;margin-bottom:10px;box-shadow:var(--sombra);position:relative;cursor:pointer}
+  .ev:active{background:var(--campo)}
+  .ev::before{content:"";position:absolute;left:-27px;top:15px;width:12px;height:12px;border-radius:50%;background:var(--ouro);border:2px solid var(--fundo)}
+  .ev:first-child::before{background:var(--verde)}
+  .ev .t{font-weight:600;font-size:15px}
+  .ev .minis{display:flex;gap:6px;margin-top:9px}
+  .ev .minis img,.ev .minis span{width:54px;height:54px;border-radius:10px;object-fit:cover;display:block;background:var(--campo)}
+  .ev .minis span{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--cinza)}
+  a.btn{text-decoration:none}
   nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--linha);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
   nav button{flex:1;border:none;background:none;padding:9px 0 10px;font-size:11px;font-weight:500;color:var(--cinza2);display:flex;flex-direction:column;align-items:center;gap:3px}
-  nav button.ativo{color:var(--verde)}
+  nav button.ativo{color:var(--verde2)}
+  nav button svg{padding:3px 16px;border-radius:14px;box-sizing:content-box;transition:background .2s}
+  nav button.ativo svg{background:var(--claro)}
   .card{background:var(--sup);border-radius:var(--raio);padding:16px;margin-bottom:12px;box-shadow:var(--sombra)}
   .lista{background:var(--sup);border-radius:var(--raio);box-shadow:var(--sombra);overflow:hidden;margin-bottom:12px}
   .lista:has(.vazio),.lista:empty{background:none;box-shadow:none}
@@ -69,6 +97,8 @@
   .vazio{text-align:center;color:var(--cinza);padding:48px 16px;font-size:15px}
   .tag{display:inline-flex;align-items:center;gap:4px;background:var(--campo);color:var(--cinza);font-size:12px;font-weight:500;padding:3px 9px;border-radius:20px;white-space:nowrap}
   .tag.verde{background:var(--claro);color:var(--verde2)}
+  .item .av.ouro{background:var(--ourocl);color:var(--ouro2)}
+  .item .av.cheio{background:var(--verde);color:#fff}
   .fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:18px;background:var(--verde);color:#fff;border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(31,122,69,.35);z-index:6}
   .fab:active{transform:scale(.95)}
   .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,26,22,.92);color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;z-index:20;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.18);animation:sobe .2s ease-out}
@@ -109,11 +139,12 @@
 <body>
 <header>
   <button id="voltar" class="hidden" aria-label="Voltar"></button>
-  <h1 id="titulo">ATERPH</h1>
+  <svg class="marca hidden" id="marca" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="120" fill="#fff"/><path d="M256 418 C232 372 150 306 150 214 A106 106 0 1 1 362 214 C362 306 280 372 256 418Z" fill="#1f7a45"/><path d="M256 268 L256 210" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M256 232 C228 232 206 212 202 180 C234 180 254 200 256 232Z" fill="#fff"/><path d="M256 214 C258 178 284 156 318 154 C316 190 292 212 256 214Z" fill="#bfe5cc"/><path d="M218 270 Q256 258 294 270" stroke="#f2b632" stroke-width="12" fill="none" stroke-linecap="round"/></svg>
+  <div class="tt"><h1 id="titulo">ATERPH</h1><div id="subtitulo" class="hsub hidden"></div></div>
 </header>
 <main id="tela"></main>
 <nav>
-  <button data-aba="beneficiarios" class="ativo"><span data-ic="pessoas"></span>Beneficiários</button>
+  <button data-aba="beneficiarios" class="ativo"><span data-ic="casa"></span>Início</button>
   <button data-aba="exportar"><span data-ic="enviar"></span>Exportar</button>
   <button data-aba="config"><span data-ic="ajustes"></span>Configurações</button>
 </nav>
@@ -522,7 +553,9 @@ async function render(){
   const [fn,args] = pilha[pilha.length-1];
   if (fn !== telaVisita) pararGPS();
   $('#voltar').classList.toggle('hidden', pilha.length<=1);
-  document.querySelector('header').classList.toggle('interno', pilha.length>1);
+  const cab = document.querySelector('header');
+  cab.classList.toggle('interno', pilha.length>1); cab.classList.remove('colado');
+  $('#marca').classList.toggle('hidden', pilha.length>1);
   window.scrollTo(0,0);
   await fn(...args);
 }
@@ -532,7 +565,11 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x=>x.classList.remove('ativo')); b.classList.add('ativo');
   raiz({beneficiarios:telaLista, exportar:telaExportar, config:telaConfig}[b.dataset.aba]);
 });
-function titulo(t){ $('#titulo').textContent = t; }
+function titulo(t, sub){ $('#titulo').textContent = t; $('#subtitulo').textContent = sub || ''; $('#subtitulo').classList.toggle('hidden', !sub); }
+// faixa verde que continua o cabeçalho (início, beneficiário, visita)
+function hero(html, classe=''){ document.querySelector('header').classList.add('colado'); return `<div class="hero ${classe}">${html}</div>`; }
+const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+const mesmoDia = (a, b) => { a = new Date(a); b = new Date(b); return a.toDateString() === b.toDateString(); };
 
 /* ================== TELA: LISTA DE BENEFICIÁRIOS (Entidade → Projeto → Município → Comunidade) ================== */
 let filtroTexto = '';
@@ -550,11 +587,32 @@ async function telaLista(nivel = {}){
   const campoGrupo = [null,'programa','municipio','comunidade'][prof];
   const rotulo = v => campoGrupo==='programa' ? rotuloProjeto(v) : (v || (campoGrupo==='municipio' ? 'Sem município' : 'Sem comunidade'));
   const trilha = [temE && entidade, temP && rotuloProjeto(nivel.programa), temM && (nivel.municipio||'Sem município'), temC && (nivel.comunidade||'Sem comunidade')].filter(Boolean);
-  titulo(prof ? trilha[trilha.length-1] : 'ATERPH');
-  tela.innerHTML = `
+  titulo(prof ? trilha[trilha.length-1] : 'ATERPH', prof ? '' : entidade);
+  let topo = '';
+  if (!prof){
+    const tecnico = (await getConfig('tecnico','')).trim().split(/\s+/)[0];
+    const hoje = visitas.filter(v => mesmoDia(v.data, Date.now())).length;
+    topo = hero(`<div class="ola">${saudacao()}${tecnico ? ', ' + esc(tecnico) : ''}</div>`, 'com-stats') + `
+    <div class="stats">
+      <div class="stat"><b>${todosB.length}</b><span>beneficiário${todosB.length===1?'':'s'}</span></div>
+      <div class="stat"><b>${visitas.length}</b><span>visita${visitas.length===1?'':'s'}</span></div>
+      <div class="stat ouro"><b>${hoje}</b><span>hoje</span></div>
+    </div>`;
+  }
+  const benefPorId = Object.fromEntries(todosB.map(b => [b.id, b]));
+  const recentes = prof ? [] : visitas.filter(v => benefPorId[v.benefId]).sort((a,b)=>b.data-a.data).slice(0,3);
+  tela.innerHTML = `${topo}
     ${prof ? `<div class="trilha-linha"><div class="trilha">${trilha.slice(0,-1).map(esc).join(' › ')}</div><button class="lnk" id="renomear">${ic('editar',14)} Renomear</button></div>` : ''}
     <div class="busca">${ic('busca',18)}<input id="busca" type="search" placeholder="Buscar nome ou comunidade" value="${esc(filtroTexto)}"></div>
+    ${prof ? '' : '<div class="sec-t" id="tPastas">Pastas</div>'}
     <div id="lista" class="lista"></div>
+    ${recentes.length ? `<div id="recentes"><div class="sec-t">Últimas visitas</div><div class="lista">${recentes.map(v => { const b = benefPorId[v.benefId]; return `
+      <div class="item" data-v="${v.id}" data-b="${b.id}">
+        <div class="av${mesmoDia(v.data, Date.now()) ? ' cheio' : ''}">${esc(iniciais(b.nome))}</div>
+        <div style="flex:1;min-width:0"><div class="t">${esc(b.nome)}</div>
+          <div class="sub">${mesmoDia(v.data, Date.now()) ? 'Hoje' : dataBR(v.data)} · ${esc(v.tipo||'Visita técnica')} · ${esc(b.comunidade||'—')}</div></div>
+        <span class="seta">${ic('seta',18)}</span>
+      </div>`; }).join('')}</div></div>` : ''}
     <button class="fab" id="novo" aria-label="Novo beneficiário">${ic('mais',26)}</button>`;
   const cartaoB = b => `
       <div class="item" data-id="${b.id}">
@@ -585,9 +643,9 @@ async function telaLista(nivel = {}){
       const grupos = {};
       lista.forEach(b => { const k = b[campoGrupo]||''; (grupos[k] = grupos[k] || []).push(b); });
       const chaves = Object.keys(grupos).sort((a,b)=> (a===''?1:0)-(b===''?1:0) || a.localeCompare(b,'pt-BR'));
-      html = chaves.length ? chaves.map(k => { const g = grupos[k], nv = g.reduce((s,b)=>s+(nVis[b.id]||0),0); return `
+      html = chaves.length ? chaves.map((k, i) => { const g = grupos[k], nv = g.reduce((s,b)=>s+(nVis[b.id]||0),0); return `
       <div class="item grupo" data-k="${esc(k)}">
-        <div class="av">${ic(['','folha','pino','casa'][prof])}</div>
+        <div class="av${prof===1 && i%2 ? ' ouro' : ''}">${ic(['','folha','pino','casa'][prof])}</div>
         <div style="flex:1;min-width:0"><div class="t">${esc(rotulo(k))}</div>
           <div class="sub">${g.length} beneficiário${g.length===1?'':'s'} · ${nv} visita${nv===1?'':'s'}</div></div>
         <span class="seta">${ic('seta',18)}</span>
@@ -595,10 +653,13 @@ async function telaLista(nivel = {}){
       : `<div class="vazio">Nenhum beneficiário cadastrado ainda.<br><br>Toque no <b>+</b> para cadastrar, ou importe uma planilha CSV em <b>Configurações</b>.</div>`;
     }
     $('#lista').innerHTML = html;
+    if ($('#recentes')) $('#recentes').classList.toggle('hidden', !!q);
+    if ($('#tPastas')) $('#tPastas').classList.toggle('hidden', !!q);
     document.querySelectorAll('#lista .item[data-id]').forEach(el => el.onclick = () => ir(telaBenef, el.dataset.id));
     document.querySelectorAll('#lista .grupo').forEach(el => el.onclick = () => ir(telaLista, prof===0 ? {entidade} : {...nivel, [campoGrupo]: el.dataset.k}));
   };
   desenhar();
+  document.querySelectorAll('#recentes .item').forEach(el => el.onclick = () => { pilha.push([telaBenef,[el.dataset.b]]); ir(telaVisita, el.dataset.v); });
   $('#busca').oninput = e => { filtroTexto = e.target.value; desenhar(); };
   $('#novo').onclick = () => ir(telaFormBenef, null, nivel);
   // Renomear a cooperativa, o projeto, o município ou a comunidade em que você está (vale para todos os beneficiários deste grupo)
@@ -674,24 +735,26 @@ async function telaBenef(id){
   const visitas = (await porIndice('visitas','benefId',id)).sort((a,b)=>b.data-a.data);
   const fotos = await porIndice('fotos','benefId',id);
   const nF = {}; fotos.forEach(f => nF[f.visitaId] = (nF[f.visitaId]||0)+1);
-  titulo(b.nome);
+  titulo(`${b.comunidade||'—'} · ${b.municipio||'—'}`);
+  // miniaturas das primeiras fotos de cada visita (liberadas ao sair da tela)
+  const fotosDe = {}; fotos.sort((a,b)=>a.data-b.data).forEach(f => (fotosDe[f.visitaId] = fotosDe[f.visitaId] || []).push(f));
+  const urls = []; limpezas.push(() => urls.forEach(u => URL.revokeObjectURL(u)));
+  const minis = vid => { const fs = fotosDe[vid] || []; if (!fs.length) return ''; const mostra = fs.slice(0, fs.length > 4 ? 3 : 4);
+    return `<div class="minis">${mostra.map(f => { const u = URL.createObjectURL(f.mini || f.blob); urls.push(u); return `<img src="${u}" alt="">`; }).join('')}${fs.length > 4 ? `<span>+${fs.length-3}</span>` : ''}</div>`; };
+  const fone = (b.telefone||'').replace(/[^\d+]/g,'');
   tela.innerHTML = `
+    ${hero(`<div class="hero-pessoa"><div class="av">${esc(iniciais(b.nome))}</div><div style="min-width:0"><div class="hero-nome">${esc(b.nome)}</div><div class="hsub">${b.programa ? 'Projeto ' + esc(b.programa) : 'Sem projeto'}${b.telefone ? ' · ' + esc(b.telefone) : ''}</div></div></div>`)}
     <div class="card">
-      <div class="sub">${esc(b.comunidade)} · ${esc(b.municipio)}</div>
-      ${b.programa || b.telefone ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${b.programa?`<span class="tag verde">Projeto ${esc(b.programa)}</span>`:''}${b.telefone?`<a class="tag" href="tel:${esc(b.telefone.replace(/[^\d+]/g,''))}" style="text-decoration:none">${ic('telefone',13)} ${esc(b.telefone)}</a>`:''}</div>`:''}
-      ${b.obs ? `<div style="margin-top:12px;font-size:14px;color:var(--cinza)">${esc(b.obs)}</div>`:''}
-      <button class="btn" id="novaVisita">${ic('camera')} Nova visita técnica</button>
-      <div class="linha"><button class="btn sec" id="editar">${ic('editar',18)} Editar</button><button class="btn sec" id="exportar">${ic('caixa',18)} Exportar</button></div>
+      ${b.obs ? `<div style="margin-bottom:4px;font-size:14px;color:var(--cinza)">${esc(b.obs)}</div>`:''}
+      <button class="btn" id="novaVisita" style="margin-top:0">${ic('camera')} Nova visita técnica</button>
+      <div class="linha">${fone ? `<a class="btn sec" href="tel:${esc(fone)}">${ic('telefone',18)} Ligar</a>` : ''}<button class="btn sec" id="editar">${ic('editar',18)} Editar</button><button class="btn sec" id="exportar">${ic('caixa',18)} Exportar</button></div>
     </div>
     <div class="sec-t">Visitas · ${visitas.length}</div>
-    ${visitas.length ? '<div class="lista">' + visitas.map(v => `
-      <div class="item" data-id="${v.id}">
-        <div class="av">${ic('prancheta')}</div>
-        <div style="flex:1;min-width:0">
-          <div class="t">${esc(v.tipo||'Visita técnica')}</div>
-          <div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${dataBR(v.data)}${v.observacoes ? ' · '+esc(v.observacoes) : ''}</div>
-        </div>
-        <span class="tag">${ic('camera',13)} ${nF[v.id]||0}</span>
+    ${visitas.length ? '<div class="tempo">' + visitas.map(v => `
+      <div class="ev" data-id="${v.id}">
+        <div class="t">${esc(v.tipo||'Visita técnica')}</div>
+        <div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${mesmoDia(v.data, Date.now()) ? 'Hoje' : dataBR(v.data)}${v.cultura ? ' · '+esc(v.cultura) : ''}${v.observacoes ? ' · '+esc(v.observacoes) : ''}${nF[v.id] ? '' : ' · sem fotos'}</div>
+        ${minis(v.id)}
       </div>`).join('') + '</div>' : '<div class="vazio">Nenhuma visita registrada.</div>'}
     ${visitas.length ? `<button class="btn perigo" id="limparVisitas">${ic('lixo',18)} Excluir todas as visitas</button>
     <div class="sub" style="text-align:center">Para excluir só uma visita, abra a visita e use "Excluir visita".</div>` : ''}`;
@@ -716,7 +779,7 @@ Isso não pode ser desfeito: se tiver dúvida, faça um backup antes.`)) return;
     const v = {id:uid(), benefId:id, data:Date.now(), tipo:'Visita técnica', cultura:'', observacoes:'', recomendacoes:'', resultados:'', lat:null, lng:null, prec:null};
     await salvar('visitas', v); ir(telaVisita, v.id);
   };
-  document.querySelectorAll('.item[data-id]').forEach(el => el.onclick = () => ir(telaVisita, el.dataset.id));
+  document.querySelectorAll('.ev[data-id]').forEach(el => el.onclick = () => ir(telaVisita, el.dataset.id));
 }
 
 /* ================== TELA: VISITA (fotos + anotações) ================== */
@@ -727,10 +790,7 @@ async function telaVisita(id){
   titulo(`Visita ${dataBR(v.data)}`);
   iniciarGPS(); refrescarGPS();
   tela.innerHTML = `
-    <div class="card">
-      <div class="cab-t">${esc(b.nome)}</div>
-      <div class="sub">${esc(b.comunidade)} · ${esc(b.municipio)}</div>
-    </div>
+    ${hero(`<div class="hero-nome" style="font-size:18px">${esc(b.nome)}</div><div class="hsub">${esc(b.comunidade)} · ${esc(b.municipio)}</div>`)}
     <div id="gpsStatus" class="gps"></div>
     <div class="card">
       <div class="linha">
@@ -1183,7 +1243,7 @@ async function telaConfig(){
       ${ESPELHO ? `<div class="sub" style="margin-top:8px;color:var(--verde)">${ic('ok',14)} Cópia automática dentro do app ligada: se o Android apagar os dados, as visitas voltam sozinhas ao abrir.</div>` : ''}
       <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v15</div>`;
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v16</div>`;
   $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
   $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra a Mesa - Terra Livre;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };

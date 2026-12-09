@@ -27,7 +27,7 @@ App de celular (PWA) para **registro de visitas técnicas de ATER** da Cooperati
 3. Na interface use o termo **"Projeto"**, não "Programa". O campo interno continua se chamando `programa`.
 4. Nos textos mostrados ao usuário, as coordenadas ficam em graus/minutos/segundos (`gms()`). No CSV, as decimais ficam junto. O KML continua em decimal.
 5. Mantenha tudo em português, com a interface simples e pensada para o celular no campo (botões grandes).
-   Visual minimalista: fundo claro, cartões brancos sem borda, listas agrupadas (`.lista`), verde só nas ações principais. Ícones de linha pela função `ic(nome)` (mapa `ICONES`); não use emojis na interface.
+   Visual: cabeçalho verde com o ícone (pino com broto); início, beneficiário e visita continuam o verde numa faixa (`hero()`); fundo claro, cartões brancos sem borda, listas agrupadas (`.lista`), visitas em linha do tempo (`.tempo`). Segunda cor: amarelo `--ouro` (sol do ícone), com moderação. Ícones de linha pela função `ic(nome)` (mapa `ICONES`); não use emojis na interface.
 6. Teste antes de fazer o commit: sirva a pasta com `python3 -m http.server`, rode Playwright com viewport de celular e geolocalização simulada, e faça o fluxo cadastrar → visita → foto → exportar sem erros no console.
 
 ## Publicação

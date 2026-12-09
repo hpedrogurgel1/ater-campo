@@ -2,9 +2,9 @@
 <resources>
     <string name="app_name">ATERPH</string>
     <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#f6f6f3</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">#f6f6f3</item>
+        <item name="android:statusBarColor">#1f7a45</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">#ffffff</item>
         <item name="android:windowBackground">@android:color/white</item>
     </style>
 </resources>
