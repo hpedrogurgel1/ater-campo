@@ -1104,12 +1104,12 @@ function baixar(blob, nome){
 }
 // nome legível para pastas e arquivos da galeria (mantém acentos e espaços; tira só o que o sistema não aceita)
 const nomeLegivel = s => String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60) || 'sem nome';
-// No APK: Pictures/ATERPH/<data> - <município> - <comunidade>/<beneficiário> <hora>.jpg (uma pasta por dia e comunidade).
+// No APK: Pictures/ATERPH/<data>/<município>/<comunidade>/<beneficiário>/<hora>.jpg (escolha do Pedro: data primeiro).
 // Nos outros (download, app Fotos do iPhone) não há pasta: tudo vai no nome, começando pela data para ficar em ordem.
 const nomeFotoGaleria = (b, quando, comPasta = false) => {
   const d = new Date(quando), hora = `${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())}s`;
-  const pasta = `${dataISO(d)} - ${nomeLegivel(b.municipio)} - ${nomeLegivel(b.comunidade)}`;
-  return comPasta ? `${pasta}/${nomeLegivel(b.nome)} ${hora}.jpg` : `${pasta} - ${nomeLegivel(b.nome)} ${hora}.jpg`;
+  const partes = [dataISO(d), nomeLegivel(b.municipio), nomeLegivel(b.comunidade), nomeLegivel(b.nome)];
+  return comPasta ? `${partes.join('/')}/${hora}.jpg` : `${partes.join(' - ')} ${hora}.jpg`;
 };
 async function entregar(blob, nome){
   if (APP_ANDROID){
@@ -1253,7 +1253,7 @@ async function telaConfig(){
       ${ESPELHO ? `<div class="sub" style="margin-top:8px;color:var(--verde)">${ic('ok',14)} Cópia automática dentro do app ligada: se o Android apagar os dados, as visitas voltam sozinhas ao abrir.</div>` : ''}
       <div class="sub" style="margin-top:8px">${uso}${persist ? ' · Armazenamento protegido' : ''}</div>
     </div>
-    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v17<br>Desenvolvido por Pedro Henrique de Araújo Gurgel</div>`;
+    <div class="sub" style="text-align:center;margin:20px 0">ATERPH · v18<br>Desenvolvido por Pedro Henrique de Araújo Gurgel</div>`;
   $('#salvarCfg').onclick = async () => { await setConfig('tecnico', $('#tecnico').value.trim()); await setConfig('entidade', $('#entidade').value.trim()); await setConfig('salvarGaleria', $('#salvarGaleria').checked ? '1' : '0'); toast('Salvo'); };
   $('#modelo').onclick = () => entregar(new Blob(['\ufeffnome;municipio;comunidade;projeto;telefone;documento\r\nMaria da Silva;Acari;Comunidade Exemplo;Da Terra a Mesa - Terra Livre;(84) 90000-0000;\r\n'], {type:'text/csv'}), 'modelo_beneficiarios.csv');
   $('#importar').onclick = () => { $('#arquivoCsv').value=''; $('#arquivoCsv').click(); };
